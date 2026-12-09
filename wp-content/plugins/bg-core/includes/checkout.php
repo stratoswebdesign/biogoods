@@ -121,6 +121,9 @@ add_action( 'wp_enqueue_scripts', function () {
 
 /** Szerveroldali ellenőrzés: ez dönt, nem a böngésző. */
 add_action( 'woocommerce_after_checkout_validation', function ( $data, $errors ) {
+	if ( bg_is_pickup_checkout() ) {
+		return; // személyes átvétel: nincs járat, határidő és minimum (Petra, 2026-11-26)
+	}
 	$town = (string) ( $data['billing_city'] ?? '' );
 	$day  = isset( $_POST['bg_day'] ) ? sanitize_text_field( wp_unslash( $_POST['bg_day'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- a WooCommerce pénztár már ellenőrizte a nonce-ot
 	$sub  = (float) WC()->cart->get_subtotal() + (float) WC()->cart->get_subtotal_tax();
@@ -149,11 +152,16 @@ add_action( 'woocommerce_after_checkout_validation', function ( $data, $errors )
 
 /** Mentés a rendelésbe. */
 add_action( 'woocommerce_checkout_create_order', function ( $order ) {
-	$day = isset( $_POST['bg_day'] ) ? sanitize_text_field( wp_unslash( $_POST['bg_day'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-	if ( $day ) {
-		$order->update_meta_data( '_bg_day', $day );
+	if ( bg_is_pickup_checkout() ) {
+		$order->update_meta_data( '_bg_pickup', 'yes' );
+		$order->update_meta_data( '_bg_pickup_from', bg_pickup_from_date() );
+	} else {
+		$day = isset( $_POST['bg_day'] ) ? sanitize_text_field( wp_unslash( $_POST['bg_day'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( $day ) {
+			$order->update_meta_data( '_bg_day', $day );
+		}
+		$order->update_meta_data( '_bg_town', $order->get_billing_city() );
 	}
-	$order->update_meta_data( '_bg_town', $order->get_billing_city() );
 	if ( ! empty( $_POST['billing_vat_number'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 		$order->update_meta_data( '_billing_vat_number', sanitize_text_field( wp_unslash( $_POST['billing_vat_number'] ) ) );
 	}
@@ -164,6 +172,9 @@ add_action( 'woocommerce_checkout_create_order', function ( $order ) {
 
 /** Megjelenítés: admin rendelés, köszönőoldal, e-mailek. */
 function bg_order_delivery_line( $order ) {
+	if ( bg_order_is_pickup( $order ) ) {
+		return bg_order_pickup_line( $order );
+	}
 	$day = $order->get_meta( '_bg_day' );
 	if ( ! $day ) {
 		return '';
@@ -196,6 +207,10 @@ add_action( 'woocommerce_email_order_meta', function ( $order, $sent_to_admin, $
 		return;
 	}
 	$note = 'Saját hűtött autónkkal visszük ki. Ha nem vagy otthon, a csomagot a kapura akasztjuk, az ajtó elé tesszük vagy a szomszédnál hagyjuk.';
+	if ( bg_order_is_pickup( $order ) ) {
+		$i    = bg_pickup_info();
+		$note = 'Cím: ' . $i['addr'] . '. Nyitvatartás: ' . $i['hours'] . '. Előre jelezni nem kell. Helyben ' . $i['pay'] . ' is fizethetsz.';
+	}
 	if ( $plain_text ) {
 		echo "\n" . esc_html( $line ) . "\n" . ( $sent_to_admin ? '' : esc_html( $note ) . "\n" );
 		return;
@@ -229,6 +244,11 @@ foreach ( array( 'manage_woocommerce_page_wc-orders_columns', 'manage_edit-shop_
 add_action( 'manage_woocommerce_page_wc-orders_custom_column', function ( $col, $order ) {
 	if ( 'bg_day' === $col ) {
 		$d = $order->get_meta( '_bg_day' );
+		if ( bg_order_is_pickup( $order ) ) {
+			$from = (string) $order->get_meta( '_bg_pickup_from' );
+			echo esc_html( 'Átvétel · Gesztely' . ( $from ? ' · ' . bg_pickup_from_label( $from ) : '' ) );
+			return;
+		}
 		echo $d ? esc_html( BG_Delivery::date_label( $d ) . ' · ' . $order->get_meta( '_bg_town' ) ) : '–';
 	}
 }, 10, 2 );

@@ -9,6 +9,7 @@ Ez a `wordpress` ág az éles webshop kódja. A `main` ág a jóváhagyott demó
   - `delivery.php` – 85 település, járatnapok, előző nap 12:00-s határidő, járatonkénti minimum, díjmentes szállítási mód
   - `checkout.php` – település- és napválasztás a pénztárban, szerveroldali ellenőrzés (határidő, járat, minimum, irányítószám), mentés a rendelésbe, megjelenítés az adminban és az e-mailekben
   - `cart.php` – kosárszinkron (az árat mindig a szerver számolja), kivitel (szeletelve/egészben) a rendelési tételen
+  - `pickup.php` – személyes átvétel Gesztelyen: külön szállítási mód (nincs járatnap és minimum), „Fizetés átvételkor” fizetési mód csak átvételnél, első átvételi nap a rendelésben (`_bg_pickup_from`, ünnepi zárva tartással), a Mai nap külön listázza; a kosár „Személyes átvétellel Gesztelyen” gombja előválasztja
   - `coupons.php` – karácsonyi BG10 kártya: vásárlónként egyszer a kampányból, teljes visszatérítésnél felszabadul
   - `security.php` – XML-RPC ki, felhasználónév-felderítés ellen, belépéskorlát, biztonsági fejlécek, erős jelszó adminnak
   - `catalog-data.php` – élő termékadatok a sablonnak (ár, akció, készlet a WooCommerce-ből)

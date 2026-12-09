@@ -68,11 +68,13 @@
     try { cart = JSON.parse(localStorage.getItem('bg_cart')) || []; } catch (err) { cart = []; }
     var town = null;
     try { town = JSON.parse(localStorage.getItem('bg_town')); } catch (err) { town = null; }
+    var mode = 'ship';
+    try { mode = new URL(a.href, location.href).searchParams.get('atvetel') === 'gesztely' ? 'pickup' : 'ship'; } catch (err) { mode = 'ship'; }
     fetch(C.ajax + '?action=bg_sync_cart', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: cart, town: town })
+      body: JSON.stringify({ items: cart, town: town, mode: mode })
     }).then(function (r) { return r.json(); }).then(function (res) {
       if (res && res.success && res.data && res.data.checkout) { location.href = res.data.checkout; return; }
       throw new Error((res && res.data && res.data.message) || 'Hiba');

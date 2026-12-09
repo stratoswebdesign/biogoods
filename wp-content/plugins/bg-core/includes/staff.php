@@ -182,8 +182,9 @@ function bg_view_today() {
 		return 'processing' === $o->get_status();
 	} );
 	$no_day  = array_filter( $active, function ( $o ) {
-		return '' === (string) $o->get_meta( '_bg_day' );
+		return '' === (string) $o->get_meta( '_bg_day' ) && ! bg_order_is_pickup( $o );
 	} );
+	$pickups = array_filter( $active, 'bg_order_is_pickup' );
 	$days    = bg_order_days();
 	$next    = bg_default_day( $days );
 	$route   = bg_orders_for_day( $next );
@@ -234,11 +235,12 @@ function bg_view_today() {
 								continue;
 							}
 							$d = (string) $o->get_meta( '_bg_day' );
+							$p = bg_order_is_pickup( $o );
 							?>
 							<tr>
 								<td><a href="<?php echo esc_url( $o->get_edit_order_url() ); ?>"><strong>#<?php echo esc_html( $o->get_order_number() ); ?></strong></a></td>
 								<td><?php echo esc_html( trim( $o->get_billing_last_name() . ' ' . $o->get_billing_first_name() ) ); ?></td>
-								<td><?php echo esc_html( $d ? BG_Delivery::date_label( $d ) . ' · ' . $o->get_meta( '_bg_town' ) : '–' ); ?></td>
+								<td><?php echo esc_html( $p ? 'Átvétel · Gesztely' : ( $d ? BG_Delivery::date_label( $d ) . ' · ' . $o->get_meta( '_bg_town' ) : '–' ) ); ?></td>
 								<td class="num"><?php echo esc_html( BG_Delivery::ft( $o->get_total() ) ); ?></td>
 								<td><?php echo esc_html( wc_get_order_status_name( $o->get_status() ) ); ?></td>
 							</tr>
@@ -254,6 +256,18 @@ function bg_view_today() {
 					<ul>
 						<?php foreach ( array_slice( $no_day, 0, 6 ) as $o ) : ?>
 							<li><a href="<?php echo esc_url( $o->get_edit_order_url() ); ?>">#<?php echo esc_html( $o->get_order_number() ); ?></a> – <?php echo esc_html( trim( $o->get_billing_last_name() . ' ' . $o->get_billing_first_name() ) . ', ' . $o->get_billing_city() ); ?></li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
+				<h3>Személyes átvétel Gesztelyen</h3>
+				<?php if ( ! $pickups ) : ?>
+					<p class="bg-muted">Nincs átvételre váró rendelés.</p>
+				<?php else : ?>
+					<p><strong><?php echo (int) count( $pickups ); ?> rendelés</strong> vár összekészítésre és átvételre. Átadás után állítsd „Teljesítve” állapotra.</p>
+					<ul>
+						<?php foreach ( $pickups as $o ) : ?>
+							<?php $from = (string) $o->get_meta( '_bg_pickup_from' ); ?>
+							<li><a href="<?php echo esc_url( $o->get_edit_order_url() ); ?>">#<?php echo esc_html( $o->get_order_number() ); ?></a> – <?php echo esc_html( trim( $o->get_billing_last_name() . ' ' . $o->get_billing_first_name() ) . ( $from ? ' · ' . bg_pickup_from_label( $from ) : '' ) . ' · ' . BG_Delivery::ft( $o->get_total() ) ); ?></li>
 						<?php endforeach; ?>
 					</ul>
 				<?php endif; ?>

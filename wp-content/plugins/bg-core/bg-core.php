@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Bio-Goods Mangalica – webshop mag
- * Description: Kiszállítási települések és járatnapok, munkatársi admin (Bio-Goods kezelő szerepkör, Mai nap, járatlista, komissió), rendelési határidő és minimum, kivitel (szeletelve/egészben), karácsonyi kuponszabályok, biztonsági beállítások.
- * Version: 0.4.0
+ * Description: Kiszállítási települések és járatnapok, személyes átvétel Gesztelyen, munkatársi admin (Bio-Goods kezelő szerepkör, Mai nap, járatlista, komissió), rendelési határidő és minimum, kivitel (szeletelve/egészben), karácsonyi kuponszabályok, biztonsági beállítások.
+ * Version: 0.5.0
  * Author: Stratos Webdesign
  * Requires Plugins: woocommerce
  * Text Domain: bg-core
@@ -10,12 +10,13 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BG_CORE_VERSION', '0.4.0' );
+define( 'BG_CORE_VERSION', '0.5.0' );
 define( 'BG_CORE_DIR', __DIR__ );
 define( 'BG_CORE_URL', plugin_dir_url( __FILE__ ) );
 
 require_once BG_CORE_DIR . '/includes/delivery.php';
 require_once BG_CORE_DIR . '/includes/cart.php';
+require_once BG_CORE_DIR . '/includes/pickup.php';
 require_once BG_CORE_DIR . '/includes/checkout.php';
 require_once BG_CORE_DIR . '/includes/coupons.php';
 require_once BG_CORE_DIR . '/includes/security.php';

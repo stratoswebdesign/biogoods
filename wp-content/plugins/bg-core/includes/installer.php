@@ -142,6 +142,9 @@ class BG_Installer {
 		if ( ! $has ) {
 			$zone->add_shipping_method( 'bg_delivery' );
 		}
+		// Személyes átvétel Gesztelyen (a házhozszállítás után)
+		bg_pickup_ensure_method();
+		update_option( 'bg_core_db', BG_PICKUP_DB );
 
 		// Fizetés: utánvét (készpénz vagy kártya a sofőrnél). A SimplePay a kulcsok után kerül be.
 		update_option(

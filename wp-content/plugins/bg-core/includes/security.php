@@ -90,12 +90,12 @@ add_action( 'user_profile_update_errors', function ( $errors, $update, $user ) {
 }, 10, 3 );
 
 /*
- * Kétlépcsős belépés (Two Factor bővítmény): adminnak és boltkezelőnek kötelező.
+ * Kétlépcsős belépés (Two Factor bővítmény): adminnak, boltkezelőnek és a Bio-Goods kezelőnek kötelező.
  * Ha valaki még nem állított be hitelesítő alkalmazást, legalább e-mailes kódot kap belépéskor.
  */
 function bg_needs_2fa( $user_id ) {
 	$u = get_userdata( $user_id );
-	return $u && array_intersect( (array) $u->roles, array( 'administrator', 'shop_manager' ) );
+	return $u && array_intersect( (array) $u->roles, array( 'administrator', 'shop_manager', 'bg_kezelo' ) );
 }
 add_filter( 'two_factor_enabled_providers_for_user', function ( $providers, $user_id ) {
 	if ( empty( $providers ) && bg_needs_2fa( $user_id ) && class_exists( 'Two_Factor_Email' ) ) {

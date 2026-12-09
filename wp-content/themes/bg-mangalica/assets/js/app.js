@@ -1021,7 +1021,8 @@
         '<div class="line total"><strong>Fizetendő</strong><span class="price">' + ft(pay) + '</span></div>' +
         (ok ? '<a class="btn btn-gold btn-block" href="' + url('penztar.html') + '">Tovább a pénztárhoz</a>'
           : '<button class="btn btn-block" disabled>' + (s.info ? 'Még ' + ft(s.missing) + ' a minimumig' : 'Előbb válassz települést') + '</button>') +
-        '<p class="muted" style="font-size:13px">Fizetés: bankkártya, OTP, K&amp;H és MKB SZÉP-kártya, készpénz a sofőrnél.</p></aside></div>';
+        '<a class="btn btn-outline btn-block" href="' + url('penztar.html?atvetel=gesztely') + '">Személyes átvétellel Gesztelyen</a>' +
+        '<p class="muted" style="font-size:13px">Átvételnél nincs minimum. Fizetés: bankkártya, OTP, K&amp;H és MKB SZÉP-kártya, készpénz a sofőrnél; személyes átvételnél helyben is.</p></aside></div>';
       bindTownChecks(root);
       $('#coupon-form').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -1271,7 +1272,7 @@
     $('#city-faq').innerHTML = [
       ['Melyik napon jön a járat ide: ' + t.name + '?', runsText(t) + ' – a rendelést a kiszállítást megelőző napon délig kell leadni.'],
       ['Mekkora a minimum rendelés?', t.name + ': ' + minText(t) + '. Szállítási díj nincs.'],
-      ['Átvehetem személyesen?', 'Személyes átvétel nincs: minden rendelést saját hűtött autóval viszünk házhoz.']
+      ['Átvehetem személyesen?', 'Igen, Gesztelyen (3715 Gesztely, Aradi u. 22.), hétfőtől csütörtökig 7:00–15:00, pénteken 7:00–13:00. A pénztárban válaszd a „Személyes átvétel Gesztelyen” lehetőséget. A rendelés a leadást követő naptól vehető át, nincs minimum, előre jelezni nem kell; helyben készpénzzel, bankkártyával vagy ajándékkártyával is fizethetsz.']
     ].map(([q, a]) => '<details><summary>' + esc(q) + '</summary><p>' + esc(a) + '</p></details>').join('');
     $('#city-near').innerHTML = BG.towns.filter((x) => x.zone === t.zone && x !== t).map((x) => '<a class="chip" href="' + url('varos.html?v=' + encodeURIComponent(norm(x.name))) + '">' + esc(x.name) + '</a>').join('');
   };

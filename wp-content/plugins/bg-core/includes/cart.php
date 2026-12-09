@@ -67,6 +67,10 @@ function bg_ajax_sync_cart() {
 	if ( $town && BG_Delivery::town( $town ) ) {
 		WC()->session->set( 'bg_town', $town );
 	}
+	// kosár oldal: „Személyes átvétellel Gesztelyen” → a pénztárban az átvétel előválasztva
+	if ( isset( $body['mode'] ) && function_exists( 'bg_set_chosen_mode' ) ) {
+		bg_set_chosen_mode( 'pickup' === $body['mode'] ? 'pickup' : 'ship' );
+	}
 	$day = sanitize_text_field( $body['day'] ?? '' );
 	if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $day ) ) {
 		WC()->session->set( 'bg_day', $day );
