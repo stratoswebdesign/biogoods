@@ -109,6 +109,8 @@ BG.occasions = [
 
   /* Hagyományos */
   p('hurka', 'Hurka', 'hagyomanyos', ['disznotoros'], '1 kg', 3990, 3990, { ingr: 'Főtt máj, fej, belsőség, rizs, vöröshagyma, étkezési só, majoránna, őrölt bors, fűszerpaprika, kömény' });
+  // 2026-12-11: új termék (Szűcs Csaba levele, Petra továbbította): 3 990 Ft/kg, a régi webshopon már rendelhető. Összetevők, allergének, tárolás még hiányzik → rejtve (BG.hidden).
+  p('veres-hurka', 'Véres hurka', 'hagyomanyos', ['disznotoros'], '1 kg', 3990, 3990);
   p('sutokolbasz', 'Sütőkolbász', 'hagyomanyos', ['disznotoros'], '1 kg', 4800, 4800, { ingr: 'Mangalica hús, mangalica szalonna, fűszerpaprika, nitrites só, fokhagyma, bors, kömény', allergen: 'nitrit' });
   p('teperto', 'Tepertő', 'hagyomanyos', ['disznotoros'], '100 g', 870, 8700, { ingr: 'Mangalica szalonna, étkezési só' });
   p('zsir-05kg', 'Mangalicazsír, 0,5 kg', 'hagyomanyos', ['disznotoros'], '500 g', 1300, 2600, { ingr: 'Mangalica zsírszalonna, étkezési só' });
@@ -172,7 +174,7 @@ BG.whiteImg = ['abalt-szalonna','ajandekdoboz-10','ajandekdoboz-kicsi','ajandekd
 
 /* Saját termékfotók – Kálmán Attila, 2026-11-17 (assets/img/foto/termek/, 1200×1200).
    Érték = képek száma: <id>.jpg a fő kép, <id>-2.jpg, <id>-3.jpg a galéria. Ahol nincs új fotó, marad a régi kép. */
-BG.photos = { 'teliszalami': 2, 'chilis-parizsi': 1, 'abalt-szalonna': 2, 'angol-szalonna': 2, 'bbq-oldalas': 2, 'chilis-rilette': 2, 'comb': 2, 'csaszarhus': 2, 'csipos-paprikas-szalami': 2, 'csipos-snack-kolbasz': 3, 'csontos-karaj': 2, 'csulok': 2, 'csulok-csont-nelkul': 2, 'csuloksajt': 2, 'dagado': 2, 'daralthus': 3, 'debreceni-paros': 2, 'dobozos-kenomajas': 2, 'fokhagymas-rilette': 2, 'formazott-nyers-szalonna': 1, 'fustolt-csemege-kolbasz': 2, 'fustolt-csemege-szalonna': 2, 'fustolt-csipos-kolbasz': 2, 'fustolt-oldalas': 2, 'fustolt-parizsi': 3, 'fustolt-sonka': 2, 'fustolt-virsli': 2, 'gesztelyi-paros': 2, 'grillkolbasz-bajor': 1, 'grillkolbasz-magyaros': 1, 'hagyomany-izei': 3, 'hamburgerhus': 2, 'hurka': 3, 'husos-csont': 2, 'karaj-csont-nelkul': 2, 'kocsonya-csomag': 3, 'kolozsvari-szalonna': 2, 'korom': 2, 'lapocka': 2, 'mangalica-maj': 2, 'miskolci-kolbasz': 2, 'oldalas': 3, 'parasztmajas': 2, 'parizsi': 1, 'rakott-fej': 2, 'sos-szalonna': 2, 'sutokolbasz': 2, 'szuz': 2, 't-bone': 2, 'tarja-csont-nelkul': 3, 'teperto': 1, 'tepertokrem': 1, 'tepett-hus': 2, 'tomahawk': 3, 'tomlos-kenomajas': 2, 'virsli': 2, 'zsirnakvalo': 2, 'csontos-tarja': 3, 'mangalica-turista': 3, 'uzsonnasonka': 3, 'ajandekdoboz-10': 3, 'mangalica-orokseg': 3, 'ajandekdoboz-nagy': 3, 'ajandekkartya-5000': 1, 'ajandekkartya-10000': 1, 'ajandekkartya-20000': 1, 'zsir-5kg': 1 };
+BG.photos = { 'teliszalami': 2, 'chilis-parizsi': 2, 'fredi-szelet': 2, 'nyelves-felvagott': 2, 'bosegtal': 2, 'veres-hurka': 1, 'abalt-szalonna': 2, 'angol-szalonna': 2, 'bbq-oldalas': 2, 'chilis-rilette': 2, 'comb': 2, 'csaszarhus': 2, 'csipos-paprikas-szalami': 2, 'csipos-snack-kolbasz': 3, 'csontos-karaj': 2, 'csulok': 2, 'csulok-csont-nelkul': 2, 'csuloksajt': 2, 'dagado': 2, 'daralthus': 3, 'debreceni-paros': 2, 'dobozos-kenomajas': 2, 'fokhagymas-rilette': 2, 'formazott-nyers-szalonna': 1, 'fustolt-csemege-kolbasz': 2, 'fustolt-csemege-szalonna': 2, 'fustolt-csipos-kolbasz': 2, 'fustolt-oldalas': 2, 'fustolt-parizsi': 3, 'fustolt-sonka': 2, 'fustolt-virsli': 2, 'gesztelyi-paros': 2, 'grillkolbasz-bajor': 1, 'grillkolbasz-magyaros': 1, 'hagyomany-izei': 4, 'hamburgerhus': 2, 'hurka': 3, 'husos-csont': 2, 'karaj-csont-nelkul': 2, 'kocsonya-csomag': 3, 'kolozsvari-szalonna': 2, 'korom': 2, 'lapocka': 2, 'mangalica-maj': 2, 'miskolci-kolbasz': 2, 'oldalas': 3, 'parasztmajas': 2, 'parizsi': 1, 'rakott-fej': 2, 'sos-szalonna': 2, 'sutokolbasz': 2, 'szuz': 2, 't-bone': 2, 'tarja-csont-nelkul': 3, 'teperto': 1, 'tepertokrem': 1, 'tepett-hus': 2, 'tomahawk': 3, 'tomlos-kenomajas': 2, 'virsli': 2, 'zsirnakvalo': 2, 'csontos-tarja': 3, 'mangalica-turista': 3, 'uzsonnasonka': 3, 'ajandekdoboz-10': 3, 'mangalica-orokseg': 3, 'ajandekdoboz-nagy': 3, 'ajandekkartya-5000': 2, 'ajandekkartya-10000': 2, 'ajandekkartya-20000': 2, 'zsir-5kg': 1 };
 
 /* Videók (assets/video/, 720×1280, H.264) – az ügyfél „02 Ügyféltől érkezett” mappájából. [fájlnév, felirat] */
 BG.videos = {
@@ -368,8 +370,10 @@ BG.adatlap = {"szuz": {"ossz": "Mangalica szűz","csom": "vákuumfólia","tar": 
    (lista, keresés, ajánlók, receptek bevásárlólistája, főoldal). Visszakapcsolás: töröld az azonosítót a listából. */
 BG.hidden = [
   // 2026-11-20: Petra azonosításai után. A paprikás szalámi új fotója hiányzik (a 9716–9721 téliszalámi), ezért a régi webshopképpel látszik.
-  // A téliszalámi és a chilis párizsi: a téliszalámi új fotót kapott, a chilis párizsi még régi képpel látszik (Petra küldi).
-  'fredi-szelet', 'nyelves-felvagott', 'bosegtal',
+  // A téliszalámi és a chilis párizsi: mindkettő új fotót kapott (a chilis párizsi 2026-12-15, Kálmán Attila).
+  // 2026-12-15: a Frédi szelet, a nyelves felvágott és a bőségtál fotót kapott (Kálmán Attila, „Kimaradt fotók webre”, 12-11) → látszanak.
+  // 2026-12-15: véres hurka – fotó megvan (Szűcs Csaba), az összetevők, allergének és a tárolási adatok Petrától kellenek.
+  'veres-hurka',
   // zsír: a 0,5 és 1 kg fotóját Attila készíti; az 5 kg AI-val készült, logós képpel látszik (Petra kérése, 2026-11-23)
   'zsir-05kg', 'zsir-1kg',
   // 2026-11-23: főtt-füstölt tarja – adat kész (Petra; tárolás: Máté Hajnalka előzetes terve, tárolási próba folyamatban), a „rendelhető” hirdetéssel együtt élesítjük; fotó még nincs

@@ -56,9 +56,9 @@
    "heroAlt": "Bio-Goods ajándékdoboz fa dobozban, ünnepi tálalásban",
    "detailAlt": "Mangalica ajándékdoboz papír díszdobozban, zöld szalaggal",
    "name": "Ajándékok",
-   "sub": "Ajándékdobozok, karácsonyi csomagok, ajándékkártya",
+   "sub": "Dobozok, bőségtál, ajándékkártya",
    "img": "ajandekdoboz-10",
-   "intro": "Karácsonyi csomagok, ajándékdobozok a kedvenceinkből és ajándékkártya – ajándéknak, céges köszönetnek."
+   "intro": "Összeállított ajándékdobozok, karácsonyi csomagok, bőségtál és ajándékkártya – karácsonyra, céges ajándéknak."
   }
  ],
  "occasions": [
@@ -869,6 +869,18 @@
    "ingr": "Mangalica főtt fej, hús, belsőség, főtt máj, rizs, vöröshagyma, étkezési só, majoranna, őrölt bors, fűszerpaprika, őrölt kömény, sertésbél"
   },
   {
+   "id": "veres-hurka",
+   "name": "Véres hurka",
+   "cat": "hagyomanyos",
+   "occ": [
+    "disznotoros"
+   ],
+   "pack": "1 kg",
+   "price": 3990,
+   "unit": 3990,
+   "img": "veres-hurka"
+  },
+  {
    "id": "sutokolbasz",
    "name": "Sütőkolbász",
    "cat": "hagyomanyos",
@@ -1048,7 +1060,7 @@
    "img": "ajandekkartya-5000",
    "ingr": "5 000 Ft értékben levásárolható",
    "giftcard": true,
-   "desc": "A Bio-Goods Mangalica teljes kínálatára beváltható ajándékkártya. A kiadástól számított 6 hónapig érvényes, részletekben is levásárolható: a maradék egyenleg a kártyán marad. Készpénzre nem váltható."
+   "desc": "A Bio-Goods Mangalica teljes kínálatára beváltható ajándékutalvány. Készpénzre nem váltható; egyszer használható fel, a fennmaradó összeg nem írható jóvá."
   },
   {
    "id": "ajandekkartya-10000",
@@ -1061,7 +1073,7 @@
    "img": "ajandekkartya-10000",
    "ingr": "10 000 Ft értékben levásárolható",
    "giftcard": true,
-   "desc": "A Bio-Goods Mangalica teljes kínálatára beváltható ajándékkártya. A kiadástól számított 6 hónapig érvényes, részletekben is levásárolható: a maradék egyenleg a kártyán marad. Készpénzre nem váltható."
+   "desc": "A Bio-Goods Mangalica teljes kínálatára beváltható ajándékutalvány. Készpénzre nem váltható; egyszer használható fel, a fennmaradó összeg nem írható jóvá."
   },
   {
    "id": "ajandekkartya-20000",
@@ -1074,13 +1086,11 @@
    "img": "ajandekkartya-20000",
    "ingr": "20 000 Ft értékben levásárolható",
    "giftcard": true,
-   "desc": "A Bio-Goods Mangalica teljes kínálatára beváltható ajándékkártya. A kiadástól számított 6 hónapig érvényes, részletekben is levásárolható: a maradék egyenleg a kártyán marad. Készpénzre nem váltható."
+   "desc": "A Bio-Goods Mangalica teljes kínálatára beváltható ajándékutalvány. Készpénzre nem váltható; egyszer használható fel, a fennmaradó összeg nem írható jóvá."
   }
  ],
  "hidden": [
-  "fredi-szelet",
-  "nyelves-felvagott",
-  "bosegtal",
+  "veres-hurka",
   "zsir-05kg",
   "zsir-1kg",
   "fott-fustolt-tarja"
@@ -1762,7 +1772,11 @@
  },
  "photos": {
   "teliszalami": 2,
-  "chilis-parizsi": 1,
+  "chilis-parizsi": 2,
+  "fredi-szelet": 2,
+  "nyelves-felvagott": 2,
+  "bosegtal": 2,
+  "veres-hurka": 1,
   "abalt-szalonna": 2,
   "angol-szalonna": 2,
   "bbq-oldalas": 2,
@@ -1791,7 +1805,7 @@
   "gesztelyi-paros": 2,
   "grillkolbasz-bajor": 1,
   "grillkolbasz-magyaros": 1,
-  "hagyomany-izei": 3,
+  "hagyomany-izei": 4,
   "hamburgerhus": 2,
   "hurka": 3,
   "husos-csont": 2,
@@ -1824,9 +1838,9 @@
   "ajandekdoboz-10": 3,
   "mangalica-orokseg": 3,
   "ajandekdoboz-nagy": 3,
-  "ajandekkartya-5000": 1,
-  "ajandekkartya-10000": 1,
-  "ajandekkartya-20000": 1,
+  "ajandekkartya-5000": 2,
+  "ajandekkartya-10000": 2,
+  "ajandekkartya-20000": 2,
   "zsir-5kg": 1
  },
  "whiteImg": [
