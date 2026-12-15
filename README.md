@@ -54,6 +54,11 @@ Petra 11-26-i levele alapján:
 - **Szövegek frissítve:** főoldal (mintabolt-kártya), Szállítás, Kapcsolat, Fizetési módok (új kártya), városi oldalak GYIK-ja.
 - **Nyitott:** mikortól vehető át a rendelés, kell-e előre jelezni, van-e minimum személyes átvételnél (a demó most minimum nélkül engedi), hogyan értesítjük a vásárlót, és kell-e az adminban külön „átvételre vár” lista.
 
+## Pótfotók és véres hurka (2026-12-15)
+
+- Kálmán Attila 12-11-i pótfotói alapján **látszik** a Frédi szelet, a nyelves felvágott és a bőségtál; a chilis párizsi és a Hagyomány Ízei új fő képet, az ajándékkártyák ünnepi galériaképet kaptak. Részletek: [FOTOK.md](FOTOK.md).
+- **Véres hurka** (3 990 Ft/kg) felvéve, fotóval, de rejtve, amíg az összetevők és a tárolási adatok hiányoznak.
+
 ## Éles webshop
 
 Az éles WordPress + WooCommerce kód a `wordpress` ágon van (sablon és a `bg-core` bővítmény, benne a munkatársi admin: Bio-Goods kezelő szerepkör, Mai nap, járatlista, komissió). A demó `/admin/` oldalai ennek a látványtervei.

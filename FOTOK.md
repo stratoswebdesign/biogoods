@@ -78,6 +78,29 @@ Forrás: a fotós 2026-11-17-i levele (Pixieset galéria + Google Drive). A vál
 | Ajándékok | Nagy ajándékdoboz, 14 féle (`ajandekdoboz-nagy`) | 9435, 9432, 9433 | teljes kompozíció | ugyanez a beállítás Attila „Nagy ajándékdoboz” kreatívján |
 | Ajándékok | Ajándékkártya 5 000 / 10 000 / 20 000 Ft (`ajandekkartya-*`) | – | grafika | Petra, 2026-11-20 (ajandek utalvany_WEB_*.jpg, 1200 px) |
 
+## Pótfotók – Kálmán Attila, 2026-12-11 („Kimaradt fotók webre”, Petra továbbította 12-12)
+
+Attila a Bio-Goods által 11-20-án feltöltött saját fotókat dolgozta fel a 11-17-i stílusban (21 kép, PNG, 1448 × 1086). Mivel 4:3-asak, az 1:1-hez a rövidebb oldalon a fotó saját háttere folytatódik (a széli háttérszín lágy átmenettel, finom szemcsével).
+
+| Termék | Fő kép | Galéria | Háttér | Megjegyzés |
+|---|---|---|---|---|
+| Chilis párizsi (`chilis-parizsi`) | „…stúdiófényben-7” | „…természetes stúdiófényben-12” (papíron) | krém | a régi webshopkép lecserélve |
+| Nyelves felvágott (`nyelves-felvagott`) | „…meleg fehér háttéren-5” (vörös burok + szeletek) | „…meleg fehér háttéren-2” (szeletek) | krém | **megerősítendő**: a vörös burkú, darabos felvágott az uzsonnasonkára is hasonlít, de a szeleteken nyelvdarabok látszanak |
+| Frédi szelet (`fredi-szelet`) | „…fekete háttér előtt-9” | „…lágy stúdiófényben-10” | sötét (tőkehús) | vákuumos, fűszerezett comb |
+| Bőségtál (`bosegtal`) | „Letisztult ételfotó…-4” (nagy tál) | „Ételek elegáns stúdiófotója…-1” | krém + sötét | a nagy tál: kenőmájas, tepertőkrém, kétféle kolbász, tepertő, sonka – egyezik a leírással |
+| Hagyomány Ízei (`hagyomany-izei`) | „Prémium élelmiszeres ajándéktáska zöld szalaggal-2” | a korábbi 3 kép (`-2`…`-4`) | sötét | a javított, kipótolt hátterű változat |
+| Ajándékkártyák (`ajandekkartya-*`) | Petra grafikája marad | „Karácsonyi … ajándékutalványok” (`-2`) | sötét, ünnepi | a kampányhoz is |
+
+Nem került a webshopba:
+
+- **Kisebb tál** (tepertő, szalámi, sonka, tepertőkrém; „Húsos tál…-14”, „…tálca…-15”, „…tálalt étel-16”): nincs ilyen termék a katalógusban – kisebb bőségtál-kiszerelés? Petrától kérdezendő.
+- **Ünnepi zsírpiramis** („Ünnepi disznózsír-piramis…-1”): kellékes, ünnepi kompozíció → social/kampánykép. A zsír (0,5 / 1 kg) továbbra is rejtve, sima hátterű termékfotó kell.
+- **Ünnepi Hagyomány Ízei-képek** (arany fényekkel, fenyőággal): social/kampánykép.
+
+## Véres hurka (új termék, 2026-12-11)
+
+Szűcs Csaba fotója (saját fotó, hirdetéshez is használható), 3 990 Ft/kg. `assets/img/foto/termek/veres-hurka.jpg` (1:1 vágás). A termék fel van véve (`veres-hurka`), de **rejtve**, amíg az összetevők, az allergének és a tárolási adatok meg nem jönnek. Átmeneti kép: fán, kellékekkel – a fotós stílusától eltér.
+
 ## Megerősítendő azonosítások
 
 A fotókon nincs címke, a régi webshop képei és a vágás alapján azonosítottam. Petrával érdemes átnézni:
