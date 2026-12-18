@@ -250,9 +250,10 @@ add_filter( 'woocommerce_payment_gateways', function ( $gateways ) {
 					)
 				);
 
-				$r = bg_sp_request(
-					'start',
-					array(
+				$start = function ( $twostep, $ref ) use ( $order, $total, $invoice ) {
+					return bg_sp_request(
+						'start',
+						array(
 						'orderRef'      => $ref,
 						'currency'      => 'HUF',
 						'customerEmail' => $order->get_billing_email(),
@@ -263,8 +264,17 @@ add_filter( 'woocommerce_payment_gateways', function ( $gateways ) {
 						'url'           => home_url( '/?wc-api=bg_simplepay_back' ),
 						'twoStep'       => $twostep,
 						'invoice'       => $invoice,
-					)
-				);
+						)
+					);
+				};
+				$r = $start( $twostep, $ref );
+				// 5308: a kereskedői fiókban nincs engedélyezve a kétlépcsős fizetés → egylépcsős fizetés a rendelt összeggel.
+				if ( $twostep && ! $r['ok'] && in_array( 5308, array_map( 'intval', (array) ( $r['data']['errorCodes'] ?? array() ) ), true ) ) {
+					$order->add_order_note( 'SimplePay: a kétlépcsős fizetés nincs engedélyezve a SimplePay-fiókban (5308), egylépcsős fizetés indul a rendelt összeggel. Ha a lemért végösszeg kevesebb, a különbözetet visszatérítéssel kell rendezni.' );
+					$twostep = false;
+					$ref     = $order->get_id() . '-' . ( ++$try );
+					$r       = $start( false, $ref );
+				}
 				if ( ! $r['ok'] || empty( $r['data']['paymentUrl'] ) ) {
 					$order->add_order_note( 'SimplePay indítás sikertelen: ' . $r['error'] );
 					wc_add_notice( 'A bankkártyás fizetést most nem sikerült elindítani. Kérjük, próbáld újra pár perc múlva, vagy válassz másik fizetési módot.', 'error' );
