@@ -431,7 +431,8 @@
     const can = s.info && s.missing === 0;
     $('#drawer-foot').innerHTML = '<div class="row" style="justify-content:space-between"><span>Részösszeg</span><strong>' + ft(s.total) + '</strong></div>' +
       (can ? '<a class="btn btn-gold btn-block" href="' + url('penztar.html') + '">Tovább a pénztárhoz · ' + ft(s.total) + '</a>'
-        : '<button class="btn btn-block" disabled>' + (s.info ? 'Még ' + ft(s.missing) + ' a minimumig' : 'Válassz települést') + '</button>') +
+        : '<button class="btn btn-block" disabled>' + (s.info ? 'Még ' + ft(s.missing) + ' a minimumig' : 'Válassz települést') + '</button>' +
+          '<a class="btn btn-outline btn-block btn-sm" href="' + url('penztar.html?atvetel=gesztely') + '">Személyes átvétel Gesztelyen (nincs minimum)</a>') +
       '<a class="btn btn-outline btn-block btn-sm" href="' + url('kosar.html') + '">Kosár részletei</a>';
     bindTownChecks(body);
   }
@@ -1078,7 +1079,7 @@
         (ok ? '<a class="btn btn-gold btn-block" href="' + url('penztar.html') + '">Tovább a pénztárhoz</a>'
           : '<button class="btn btn-block" disabled>' + (s.info ? 'Még ' + ft(s.missing) + ' a minimumig' : 'Előbb válassz települést') + '</button>') +
         '<a class="btn btn-outline btn-block" href="' + url('penztar.html?atvetel=gesztely') + '">Személyes átvétellel Gesztelyen</a>' +
-        '<p class="muted" style="font-size:13px">Átvételnél nincs minimum. Fizetés: bankkártya, OTP, K&amp;H és MKB SZÉP-kártya, készpénz a sofőrnél; személyes átvételnél helyben is.</p></aside></div>';
+        '<p class="muted" style="font-size:13px">Átvételnél nincs minimum. Fizetés: online bankkártya (SimplePay), készpénz a sofőrnél; személyes átvételnél helyben készpénz, bankkártya vagy ajándékkártya.</p></aside></div>';
       bindTownChecks(root);
       $('#coupon-form').addEventListener('submit', (e) => {
         e.preventDefault();
