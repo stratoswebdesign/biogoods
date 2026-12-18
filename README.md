@@ -14,6 +14,8 @@ Ez a `wordpress` ág az éles webshop kódja. A `main` ág a jóváhagyott demó
   - `security.php` – XML-RPC ki, felhasználónév-felderítés ellen, belépéskorlát, biztonsági fejlécek, erős jelszó adminnak
   - `catalog-data.php` – élő termékadatok a sablonnak (ár, akció, készlet a WooCommerce-ből)
   - `staff.php` – munkatársi admin: „Bio-Goods kezelő” szerepkör (boltkezelő mínusz WooCommerce-beállítások, téma, bővítmények, felhasználók, blog – szerződés 4.4.), szűkített menü (Mai nap, Rendelések, Járatlista, Komissiózó lista, Kuponok, Riport, Termékek, Profil), belépés után Mai nap áttekintő
+  - `legal.php` – jogi oldalak (ÁSZF, adatkezelés, sütik) a `data/legal/*.html`-ből (telepítő 5. gomb, illetve `wp bg setup`), online elállási funkció („Elállás a szerződéstől” oldal, `[bg_elallas]`, átvételi elismervény e-mailben, WooCommerce → Elállási nyilatkozatok), SimplePay adattovábbítási nyilatkozat a fizetési módnál
+  - `tracking.php` – GA4/Ads/Meta előzetes blokkolással: a címkék csak a sütisávban adott kategóriánkénti (statisztika/marketing) hozzájárulás után töltődnek be
   - `cli.php` – `wp bg setup`, `wp bg import-products`, `wp bg import-coupons`
 - `tools/` – a demó adatainak exportja (`export.js` → `bg-data.json`) és a böngészős tesztek (`smoke.py`, `e2e.py`)
 

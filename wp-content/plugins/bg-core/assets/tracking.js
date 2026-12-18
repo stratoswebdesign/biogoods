@@ -7,8 +7,13 @@
   var queue = [];
   var metaLoaded = false;
 
+  // { stat, mkt } a sütisáv választása szerint (régi formátum: choice === 'all')
   function consent() {
-    try { var c = JSON.parse(localStorage.getItem('bg_cookie')); return c && c.choice; } catch (e) { return null; }
+    var c = null;
+    try { c = JSON.parse(localStorage.getItem('bg_cookie')); } catch (e) { c = null; }
+    if (!c || (c.at && Date.now() - c.at > 365 * 864e5)) return { stat: false, mkt: false };
+    if (c.v === 2) return { stat: !!c.stat, mkt: !!c.mkt };
+    return { stat: c.choice === 'all', mkt: c.choice === 'all' };
   }
   function gt() { if (typeof window.gtag === 'function') window.gtag.apply(null, arguments); }
 
@@ -29,14 +34,18 @@
     if (metaLoaded) window.fbq.apply(null, args); else queue.push(args);
   }
 
-  function grant(choice) {
-    var g = choice === 'all' ? 'granted' : 'denied';
-    gt('consent', 'update', { ad_storage: g, analytics_storage: g, ad_user_data: g, ad_personalization: g });
-    if (choice === 'all') loadMeta();
+  function grant(c) {
+    var S = function (b) { return b ? 'granted' : 'denied'; };
+    gt('consent', 'update', { ad_storage: S(c.mkt), analytics_storage: S(c.stat), ad_user_data: S(c.mkt), ad_personalization: S(c.mkt) });
+    if ((c.stat || c.mkt) && window.BG_GTAG_LOAD) window.BG_GTAG_LOAD();
+    if (c.mkt) loadMeta();
   }
 
-  if (consent() === 'all') loadMeta();
-  document.addEventListener('bg:consent', function (e) { grant(e.detail); });
+  if (consent().mkt) loadMeta();
+  document.addEventListener('bg:consent', function (e) {
+    var d = e.detail || {};
+    grant(typeof d === 'string' ? { stat: d === 'all', mkt: d === 'all' } : { stat: !!d.stat, mkt: !!d.mkt });
+  });
 
   function product(id) {
     var P = (window.BG && window.BG.products) || [];

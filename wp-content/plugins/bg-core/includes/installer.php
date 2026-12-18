@@ -95,8 +95,8 @@ class BG_Installer {
 			'cegeknek'       => array( 'Cégeknek', 'cegeknek', '' ),
 			'ceges-ajandek'  => array( 'Céges ajándék', 'ceges-ajandek', '' ),
 			'varos'          => array( 'Kiszállítás településenként', 'varos', '' ),
-			'aszf'           => array( 'Általános Szerződési Feltételek', 'aszf', '' ),
-			'adatkezeles'    => array( 'Adatkezelési tájékoztató', 'woo', '<p>[Az adatkezelési tájékoztató szövegét a Selyemgubó adja – ide kerül.]</p>' ),
+			'aszf'           => array( 'Általános Szerződési Feltételek', 'woo', '' ),
+			'adatkezeles'    => array( 'Adatkezelési tájékoztató', 'woo', '' ),
 		);
 		$ids = array();
 		foreach ( $pages as $slug => $def ) {
@@ -177,7 +177,8 @@ class BG_Installer {
 		flush_rewrite_rules();
 		// a WooCommerce a termék-permalinket csak a következő betöltéskor veszi át: akkor is ürítsük
 		update_option( 'woocommerce_queue_flush_rewrite_rules', 'yes' );
-		return 'Beállítások, oldalak (' . count( $ids ) . '), szállítás és fizetés kész.';
+		$legal = function_exists( 'bg_legal_install' ) ? ' ' . bg_legal_install() : '';
+		return 'Beállítások, oldalak (' . count( $ids ) . '), szállítás és fizetés kész.' . $legal;
 	}
 
 	/**

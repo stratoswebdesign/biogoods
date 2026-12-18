@@ -265,12 +265,13 @@
     foot.innerHTML = '<div class="wrap cols">' +
       '<div class="about"><img src="' + url('assets/img/site/logo.png') + '" alt="Bio-Goods Mangalica" style="width:110px;height:auto"><p>Mangalica-tenyésztés és -feldolgozás Gesztelyről, saját hűtött autókkal házhoz.</p></div>' +
       '<nav aria-label="Termékek"><p class="h">Termékek</p>' + BG.categories.map((c) => '<a href="' + url('termekek.html?kategoria=' + c.id) + '">' + esc(c.name) + '</a>').join('') + '</nav>' +
-      '<nav aria-label="Vásárlás"><p class="h">Vásárlás</p><a href="' + url('szallitas.html') + '">Szállítási területek</a><a href="' + url('fizetes.html') + '">Fizetési módok</a><a href="' + url('gyik.html') + '">Gyakori kérdések</a><a href="' + url('cegeknek.html') + '">Cégeknek</a><a href="' + url('ceges-ajandek.html') + '">Céges ajándék</a><a href="' + url('aszf.html') + '">ÁSZF</a><a href="' + url('aszf.html#adatkezeles') + '">Adatkezelés</a></nav>' +
+      '<nav aria-label="Vásárlás"><p class="h">Vásárlás</p><a href="' + url('szallitas.html') + '">Szállítási területek</a><a href="' + url('fizetes.html') + '">Fizetési módok</a><a href="' + url('gyik.html') + '">Gyakori kérdések</a><a href="' + url('cegeknek.html') + '">Cégeknek</a><a href="' + url('ceges-ajandek.html') + '">Céges ajándék</a><a href="' + url('aszf.html') + '">ÁSZF</a><a href="' + url('adatkezeles.html') + '">Adatkezelési tájékoztató</a><a href="' + url('sutik.html') + '">Süti-tájékoztató</a><a href="#" data-cookie-settings>Sütibeállítások</a><a href="' + url('elallas.html') + '">Elállás a szerződéstől</a></nav>' +
       '<nav aria-label="Bio-Goods"><p class="h">Bio-Goods</p><a href="' + url('a-gazdasag.html') + '">A gazdaság</a><a href="' + url('dijaink.html') + '">Díjaink</a><a href="' + url('receptek.html') + '">Receptek</a><a href="' + url('kapcsolat.html') + '">Kapcsolat</a></nav>' +
       '<div><p class="h">Kapcsolat</p><span>3715 Gesztely, Aradi u. 22.</span><a href="tel:+36709470077">06 70 947 0077</a><a href="mailto:mangalica@bio-goods.hu">mangalica@bio-goods.hu</a>' +
       '<div class="social"><a href="https://www.facebook.com/biogoodsmangalica/" aria-label="Facebook" rel="noopener" target="_blank">' + ICON.fb + '</a><a href="https://www.instagram.com/mangalicatermekek/" aria-label="Instagram" rel="noopener" target="_blank">' + ICON.ig + '</a></div></div>' +
-      '</div><div class="wrap bottom"><span>Bankkártya · OTP SZÉP · K&amp;H SZÉP · MKB SZÉP · SimplePay · készpénz</span>' +
-      '<span><span class="demo-badge">DEMO</span> Egyes adatok mintaértékek · <a href="' + url('admin/index.html') + '">Admin (demó)</a> · © 2026 Selyemgubó Szociális Szövetkezet · Készítette: Stratos Webdesign</span></div>';
+      '</div><div class="wrap bottom"><span>Online bankkártya (<a href="https://simplepay.hu/vasarlo-aszf/" target="_blank" rel="noopener">SimplePay</a>) · készpénz a sofőrnél · fizetés átvételkor Gesztelyen</span>' +
+      (window.BG_WP ? '<span>© 2026 Selyemgubó Szociális Szövetkezet · Készítette: <a href="https://stratosweb.hu/" target="_blank" rel="noopener">Stratos Webdesign</a></span></div>'
+        : '<span><span class="demo-badge">DEMO</span> Egyes adatok mintaértékek · <a href="' + url('admin/index.html') + '">Admin (demó)</a> · © 2026 Selyemgubó Szociális Szövetkezet · Készítette: Stratos Webdesign</span></div>');
     document.body.appendChild(foot);
 
     // mini-kosár fiók
@@ -298,26 +299,81 @@
       $('#menu-btn').setAttribute('aria-expanded', String(open));
     });
 
-    if (!store.get('bg_cookie', null)) renderCookie();
+    if (!getConsent()) renderCookie(false);
     updateChrome();
   }
 
-  function renderCookie() {
+  /* ---------- sütihozzájárulás (kategóriánként; a választás 12 hónapig él) ---------- */
+  const CONSENT_DAYS = 365;
+  function getConsent() {
+    const c = store.get('bg_cookie', null);
+    if (!c || !c.at || Date.now() - c.at > CONSENT_DAYS * 864e5) return null;
+    // régi formátum: { choice: 'all' | 'necessary' }
+    if (c.v !== 2) return { v: 2, stat: c.choice === 'all', mkt: c.choice === 'all', at: c.at };
+    return c;
+  }
+  window.BG_CONSENT = { get: getConsent, open: () => renderCookie(true) };
+
+  function saveConsent(stat, mkt) {
+    const prev = getConsent();
+    const c = { v: 2, stat: !!stat, mkt: !!mkt, choice: stat && mkt ? 'all' : (!stat && !mkt ? 'necessary' : 'custom'), at: Date.now() };
+    store.set('bg_cookie', c);
+    document.dispatchEvent(new CustomEvent('bg:consent', { detail: c }));
+    // visszavonásnál a már betöltött mérőkódokat csak újratöltés állítja le biztosan
+    if (prev && ((prev.stat && !c.stat) || (prev.mkt && !c.mkt))) {
+      ['_ga', '_gid', '_gcl_au', '_fbp', '_fbc'].forEach((n) => {
+        document.cookie = n + '=; Max-Age=0; path=/';
+        document.cookie = n + '=; Max-Age=0; path=/; domain=.' + location.hostname.replace(/^www\./, '');
+      });
+      document.cookie.split(';').map((x) => x.trim().split('=')[0]).filter((n) => /^_ga_/.test(n)).forEach((n) => {
+        document.cookie = n + '=; Max-Age=0; path=/';
+        document.cookie = n + '=; Max-Age=0; path=/; domain=.' + location.hostname.replace(/^www\./, '');
+      });
+      location.reload();
+    }
+  }
+
+  function renderCookie(settings) {
+    const old = $('.cookie');
+    if (old) old.remove();
+    const cur = getConsent() || { stat: false, mkt: false };
     const c = document.createElement('div');
     c.className = 'cookie';
     c.setAttribute('role', 'dialog');
     c.setAttribute('aria-label', 'Sütibeállítások');
-    c.innerHTML = '<div class="txt"><p class="t">Sütiket használunk</p><p>A működéshez szükséges sütik mindig aktívak. Statisztikai és marketing sütiket csak a hozzájárulásoddal használunk. <a href="' + url('aszf.html#sutik') + '">Részletek</a></p></div>' +
-      '<div class="row"><button class="btn btn-ghost btn-sm" data-c="necessary" type="button">Csak a szükségesek</button><button class="btn btn-gold btn-sm" data-c="all" type="button">Mindet elfogadom</button></div>';
+    const info = url('sutik.html');
+    c.innerHTML = '<div class="txt"><p class="t">Sütiket használunk</p><p>A működéshez szükséges sütik mindig aktívak. Statisztikai és marketing sütiket csak a hozzájárulásoddal használunk, a választásod bármikor módosíthatod a lap alján, a „Sütibeállítások” linken. <a href="' + info + '">Süti-tájékoztató</a></p>' +
+      '<div class="cookie-opts"' + (settings ? '' : ' hidden') + '>' +
+      '<label class="check"><input type="checkbox" checked disabled><span><strong>Szükséges</strong> – kosár, bejelentkezés, pénztár, a sütiválasztás megjegyzése. Mindig aktív.</span></label>' +
+      '<label class="check"><input type="checkbox" name="stat"' + (cur.stat ? ' checked' : '') + '><span><strong>Statisztika</strong> – látogatottságmérés (Google Analytics).</span></label>' +
+      '<label class="check"><input type="checkbox" name="mkt"' + (cur.mkt ? ' checked' : '') + '><span><strong>Marketing</strong> – hirdetésmérés és remarketing (Google Ads, Meta).</span></label>' +
+      '</div></div>' +
+      '<div class="row"><button class="btn btn-ghost btn-sm" data-c="necessary" type="button">Elutasítom</button>' +
+      '<button class="btn btn-ghost btn-sm" data-c="' + (settings ? 'save' : 'settings') + '" type="button">' + (settings ? 'Választás mentése' : 'Beállítások') + '</button>' +
+      '<button class="btn btn-gold btn-sm" data-c="all" type="button">Mindet elfogadom</button></div>';
     document.body.appendChild(c);
     c.addEventListener('click', (e) => {
       const b = e.target.closest('[data-c]');
       if (!b) return;
-      store.set('bg_cookie', { choice: b.getAttribute('data-c'), at: Date.now() });
-      document.dispatchEvent(new CustomEvent('bg:consent', { detail: b.getAttribute('data-c') }));
+      const a = b.getAttribute('data-c');
+      if (a === 'settings') {
+        $('.cookie-opts', c).hidden = false;
+        b.setAttribute('data-c', 'save');
+        b.textContent = 'Választás mentése';
+        return;
+      }
+      if (a === 'all') saveConsent(true, true);
+      else if (a === 'necessary') saveConsent(false, false);
+      else saveConsent($('input[name=stat]', c).checked, $('input[name=mkt]', c).checked);
       c.remove();
     });
   }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('[data-cookie-settings]');
+    if (!a) return;
+    e.preventDefault();
+    renderCookie(true);
+  });
 
   function minState() {
     const c = getCart();
@@ -1077,7 +1133,7 @@
       '<label class="check"><input type="checkbox" name="company" id="company-cb">Céges számlát kérek</label>' +
       '<div class="form-grid" id="company-fields" hidden><label class="field">Cégnév<input name="companyName"></label><label class="field">Adószám<input name="taxNo"></label></div>' +
       '<hr style="border:0;border-top:1px solid var(--line);margin:4px 0">' +
-      '<label class="check"><input type="checkbox" name="terms" required><span>Elolvastam és elfogadom az <a href="' + url('aszf.html') + '">ÁSZF-et</a> és az <a href="' + url('aszf.html#adatkezeles') + '">adatkezelési tájékoztatót</a>. <span style="color:var(--error)">*</span></span></label>' +
+      '<label class="check"><input type="checkbox" name="terms" required><span>Elolvastam és elfogadom az <a href="' + url('aszf.html') + '">ÁSZF-et</a> és az <a href="' + url('adatkezeles.html') + '">adatkezelési tájékoztatót</a>. <span style="color:var(--error)">*</span></span></label>' +
       '<label class="check"><input type="checkbox" name="newsletter"><span>Kérek értesítést a járatokról és a szezonális ajánlatokról (nem kötelező).</span></label></fieldset>' +
       '<p class="field-msg err" id="co-err" aria-live="assertive"></p></form>' +
       '<aside class="summary" aria-label="Rendelés összesítése" id="co-sum"></aside></div>';

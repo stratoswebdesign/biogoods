@@ -43,6 +43,8 @@ function bg_installer_page() {
 	$btn( 'products', 'Termékek importálása' );
 	echo '<h2>4. Kuponimport</h2><p>Soronként egy kód, vagy a CSV tartalma (Sorszám;Kuponkód).</p>';
 	$btn( 'coupons', 'Kuponok importálása', '<textarea name="bg_codes" rows="6" cols="60" style="font-family:monospace"></textarea><br>' );
+	echo '<h2>5. Jogi oldalak</h2><p>ÁSZF, Adatkezelési tájékoztató, Süti-tájékoztató és az „Elállás a szerződéstől” oldal a bővítmény <code>data/legal</code> szövegeiből. <strong>Felülírja</strong> az oldalak WordPressben szerkesztett tartalmát.</p>';
+	$btn( 'legal', 'Jogi oldalak frissítése' );
 	echo '</div>';
 }
 
@@ -89,6 +91,11 @@ add_action( 'admin_post_bg_inst_coupons', function () {
 	$lines = array_filter( array_map( 'trim', preg_split( '/\R/', $text ) ) );
 	$n     = ( new BG_Installer() )->import_coupons( $lines );
 	bg_installer_back( (int) $n . ' kupon importálva.' );
+} );
+
+add_action( 'admin_post_bg_inst_legal', function () {
+	bg_installer_guard( 'legal' );
+	bg_installer_back( esc_html( bg_legal_install() ) );
 } );
 
 add_action( 'admin_post_bg_inst_update', function () {

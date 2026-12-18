@@ -3,8 +3,9 @@
  * Mérés: Google Analytics 4 / Google Ads (Consent Mode v2) és Meta Pixel, a sütihozzájárulás szerint.
  *
  * - Az azonosítókat a Bio-Goods → Mérés oldalon kell beírni; amíg üresek, semmi nem töltődik be.
- * - Google: alapból minden tárolás „denied”; „Mindet elfogadom” után „granted” (Consent Mode v2, haladó mód).
- * - Meta Pixel: csak hozzájárulás után töltődik be.
+ * - Google: előzetes blokkolás – a gtag.js csak hozzájárulás után töltődik be; analytics_storage a „Statisztika”,
+ *   ad_* a „Marketing” kategória szerint (Consent Mode v2, alapmód).
+ * - Meta Pixel: csak marketing-hozzájárulás után töltődik be.
  * - Események: view_item, add_to_cart, begin_checkout, purchase (GA4) / ViewContent, AddToCart, InitiateCheckout, Purchase (Meta).
  */
 
@@ -36,18 +37,22 @@ add_action( 'wp_head', function () {
 		'meta'     => $ids['meta'],
 		'currency' => 'HUF',
 	);
+	// Előzetes blokkolás (Süti-tájékoztató 4–5. pont): a gtag.js csak statisztikai vagy marketing
+	// hozzájárulás után töltődik be; a Consent Mode a kategóriák szerint jelez.
+	$first = $ids['ga4'] ?: $ids['ads'];
+	$cfg['gtag'] = $first;
 	echo "<script>\n";
 	echo 'window.BG_TRACK=' . wp_json_encode( $cfg ) . ";\n";
 	echo "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}\n";
-	echo "(function(){var c=null;try{c=JSON.parse(localStorage.getItem('bg_cookie'));}catch(e){}var g=c&&c.choice==='all'?'granted':'denied';\n";
-	echo "gtag('consent','default',{ad_storage:g,analytics_storage:g,ad_user_data:g,ad_personalization:g,functionality_storage:'granted',security_storage:'granted',wait_for_update:500});\n";
-	echo "gtag('set','ads_data_redaction',true);gtag('set','url_passthrough',true);})();\n";
+	echo "(function(){var c=null;try{c=JSON.parse(localStorage.getItem('bg_cookie'));}catch(e){}\n";
+	echo "if(c&&(!c.at||Date.now()-c.at>365*864e5))c=null;\n";
+	echo "var st=!!(c&&(c.v===2?c.stat:c.choice==='all')),mk=!!(c&&(c.v===2?c.mkt:c.choice==='all'));\n";
+	echo "var S=function(b){return b?'granted':'denied';};\n";
+	echo "gtag('consent','default',{ad_storage:S(mk),analytics_storage:S(st),ad_user_data:S(mk),ad_personalization:S(mk),functionality_storage:'granted',security_storage:'granted',wait_for_update:500});\n";
+	echo "gtag('set','ads_data_redaction',true);gtag('set','url_passthrough',true);\n";
+	echo "window.BG_GTAG_LOAD=function(){if(window.BG_GTAG_ON||!BG_TRACK.gtag)return;window.BG_GTAG_ON=1;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(BG_TRACK.gtag);document.head.appendChild(s);gtag('js',new Date());if(BG_TRACK.ga4)gtag('config',BG_TRACK.ga4);if(BG_TRACK.ads)gtag('config',BG_TRACK.ads);};\n";
+	echo "if(st||mk)window.BG_GTAG_LOAD();})();\n";
 	echo "</script>\n";
-	$first = $ids['ga4'] ?: $ids['ads'];
-	if ( $first ) {
-		echo '<script async src="' . esc_url( 'https://www.googletagmanager.com/gtag/js?id=' . $first ) . '"></script>' . "\n";
-		echo "<script>gtag('js',new Date());" . ( $ids['ga4'] ? "gtag('config'," . wp_json_encode( $ids['ga4'] ) . ');' : '' ) . ( $ids['ads'] ? "gtag('config'," . wp_json_encode( $ids['ads'] ) . ');' : '' ) . "</script>\n";
-	}
 }, 0 );
 
 add_action( 'wp_enqueue_scripts', function () {
@@ -126,7 +131,7 @@ function bg_tracking_page() {
 	}
 	$o   = get_option( 'bg_tracking', array() );
 	$ids = bg_tracking_ids();
-	echo '<div class="wrap"><h1>Mérés</h1><p>A kódok csak akkor töltődnek be, ha itt meg vannak adva. A Google a sütisávban adott hozzájárulás szerint mér (Consent Mode v2); a Meta Pixel csak „Mindet elfogadom” után töltődik be.</p>';
+	echo '<div class="wrap"><h1>Mérés</h1><p>A kódok csak akkor töltődnek be, ha itt meg vannak adva. A Google a sütisávban adott hozzájárulás szerint mér (Consent Mode v2); a Google-címke csak statisztikai vagy marketing hozzájárulás után töltődik be, a Meta Pixel csak marketing-hozzájárulás után.</p>';
 	echo '<form method="post"><table class="form-table">';
 	$rows = array(
 		'ga4'  => array( 'Google Analytics 4 mérési azonosító', 'G-XXXXXXXXXX' ),
