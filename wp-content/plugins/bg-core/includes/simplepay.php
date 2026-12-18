@@ -362,8 +362,8 @@ add_action( 'woocommerce_api_bg_simplepay_back', function () {
 
 	$messages = array(
 		'FAIL'    => '<strong>Sikertelen tranzakció.</strong><br>SimplePay tranzakcióazonosító: ' . esc_html( $tid ) . '<br>Kérjük, ellenőrizd a tranzakció során megadott adatok helyességét. Amennyiben minden adatot helyesen adtál meg, a visszautasítás okának kivizsgálása érdekében kérjük, lépj kapcsolatba a kártyakibocsátó bankoddal.',
-		'CANCEL'  => '<strong>Megszakított fizetés.</strong><br>Megszakítottad a fizetést, vagy lejárt a fizetésre rendelkezésre álló idő. A rendelésed nem lett kifizetve, a kártyádról nem vontunk le összeget.',
-		'TIMEOUT' => '<strong>Időtúllépés.</strong><br>Túllépted a tranzakció elindításának lehetséges maximális idejét. A kártyádról nem vontunk le összeget.',
+		'CANCEL'  => '<strong>Megszakított fizetés.</strong><br>SimplePay tranzakcióazonosító: ' . esc_html( $tid ) . '<br>Megszakítottad a fizetést, vagy lejárt a fizetésre rendelkezésre álló idő. A rendelésed nem lett kifizetve, a kártyádról nem vontunk le összeget.',
+		'TIMEOUT' => '<strong>Időtúllépés.</strong><br>SimplePay tranzakcióazonosító: ' . esc_html( $tid ) . '<br>Túllépted a tranzakció elindításának lehetséges maximális idejét. A kártyádról nem vontunk le összeget.',
 	);
 	$msg = $messages[ $event ] ?? $messages['FAIL'];
 	$order->add_order_note( 'SimplePay: ' . $event . ' (' . $tid . ').' );
