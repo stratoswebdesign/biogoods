@@ -5,8 +5,8 @@
  * A „súly szerint számolt” termékeknél (alapból a tőkehúsok; termékenként kapcsolható) a
  * boltkezelő összekészítés után beírja a rendelésben a lemért súlyt, és a tétel ára a
  * kilóár × mért súly lesz. A rendelés végösszege újraszámolódik, így a járatlistán a
- * beszedendő összeg is a valós lesz. Online fizetésnél ezt a SimplePay kétlépcsős
- * fizetése (zárolás, majd terhelés a végösszeggel) követi majd.
+ * beszedendő összeg is a valós lesz. Online fizetésnél a SimplePay kétlépcsős
+ * fizetése (zárolás, majd terhelés a végösszeggel) követi, lásd simplepay.php.
  */
 
 defined( 'ABSPATH' ) || exit;
