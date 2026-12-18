@@ -143,7 +143,7 @@ add_filter( 'woocommerce_payment_gateways', function ( $gateways ) {
 				$this->method_title       = 'SimplePay bankkártya';
 				$this->method_description = 'Online bankkártyás fizetés a SimplePay (OTP) rendszerén keresztül, API v2. IPN URL, amit a SimplePay fiók technikai beállításainál meg kell adni: <code>' . esc_html( home_url( '/?wc-api=bg_simplepay_ipn' ) ) . '</code>';
 				$this->supports           = array( 'products', 'refunds' );
-				$this->icon               = '';
+				$this->icon               = get_stylesheet_directory_uri() . '/assets/img/simplepay-kartyalogok.png';
 				$this->init_form_fields();
 				$this->init_settings();
 				$this->title       = $this->get_option( 'title' );
@@ -325,6 +325,14 @@ add_filter( 'woocommerce_payment_gateways', function ( $gateways ) {
 	$gateways[] = 'BG_Gateway_SimplePay';
 	return $gateways;
 } );
+
+/* A fizetési mód logója a pénztárban: a SimplePay + kártyalogók, a SimplePay tájékoztatójára mutató linkkel. */
+add_filter( 'woocommerce_gateway_icon', function ( $icon, $id ) {
+	if ( 'bg_simplepay' !== $id ) {
+		return $icon;
+	}
+	return '<a href="https://simplepay.hu/vasarlo-aszf/" target="_blank" rel="noopener" style="display:block;margin:6px 0 0"><img src="' . esc_url( get_stylesheet_directory_uri() . '/assets/img/simplepay-kartyalogok.png' ) . '" alt="SimplePay – Mastercard, Maestro, Visa" style="height:36px;width:auto;max-width:100%;float:none;margin:0"></a>';
+}, 10, 2 );
 
 /* ---------------- visszatérés a fizetőoldalról ---------------- */
 
