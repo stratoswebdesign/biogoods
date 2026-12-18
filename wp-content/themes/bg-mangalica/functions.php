@@ -208,7 +208,7 @@ add_action( 'wp_enqueue_scripts', function () {
 		wp_enqueue_script( 'bg-catalog', bg_catalog_script_url(), array( 'bg-data' ), null, true );
 	}
 	wp_enqueue_script( 'bg-wp', $uri . '/js/bg-wp.js', array( 'bg-data', 'bg-catalog' ), $ver( '/js/bg-wp.js' ), true );
-	if ( bg_current_demo() || is_checkout() || is_account_page() ) {
+	if ( bg_current_demo() || is_checkout() || is_account_page() || is_page() ) {
 		wp_enqueue_script( 'bg-app', $uri . '/js/app.js', array( 'bg-wp' ), $ver( '/js/app.js' ), true );
 	}
 }, 20 );
@@ -219,7 +219,8 @@ function bg_body_attrs() {
 	$attrs = array();
 	if ( $demo && ( $p = bg_demo_parts( $demo ) ) ) {
 		$attrs = $p['attrs'];
-	} elseif ( is_checkout() || is_account_page() ) {
+	} elseif ( is_checkout() || is_account_page() || is_page() ) {
+		// WordPress-tartalmú oldalak (pénztár, fiók, jogi oldalak, elállás): a demó fejléce, lábléce és sütisávja
 		$attrs = array( 'data-page' => 'woo', 'data-nav' => '' );
 	}
 	if ( 'termek' === $demo ) {
