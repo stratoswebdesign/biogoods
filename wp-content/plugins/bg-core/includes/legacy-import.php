@@ -47,6 +47,39 @@ add_filter( 'woocommerce_email_classes', function ( $emails ) {
 	return $emails;
 }, 999 );
 
+/* ---------- Belső tételmezők elrejtése a rendelés oldalán ---------- */
+
+add_filter( 'woocommerce_hidden_order_itemmeta', function ( $hidden ) {
+	return array_merge( $hidden, array( '_bg_vat', '_bg_1min_cat', '_bg_1min_pid' ) );
+} );
+
+/**
+ * A OneMin 2025 előtti tételeinél nincs ÁFA-kulcs (vat_id null): ezeknél a OneMin szabálya érvényes
+ * (Tőkehúsok 5%, minden más 27%). Az első importkör „null” értékkel mentette őket; ez egyszer kijavítja.
+ */
+add_action( 'admin_init', function () {
+	if ( '1' === get_option( 'bg_legacy_vat_fix' ) || ! current_user_can( 'manage_woocommerce' ) ) {
+		return;
+	}
+	global $wpdb;
+	$t = $wpdb->prefix . 'woocommerce_order_itemmeta';
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	$ids  = array_map( 'absint', $wpdb->get_col( "SELECT order_item_id FROM {$t} WHERE meta_key = '_bg_vat' AND meta_value IN ('null', 'undefined', '')" ) );
+	$meat = $ids ? array_map( 'absint', $wpdb->get_col( $wpdb->prepare( "SELECT order_item_id FROM {$t} WHERE meta_key = '_bg_1min_cat' AND meta_value = %s", 'Tőkehúsok' ) ) ) : array();
+	$meat = array_flip( $meat );
+	$sets = array( '5' => array(), '27' => array() );
+	foreach ( $ids as $id ) {
+		$sets[ isset( $meat[ $id ] ) ? '5' : '27' ][] = $id;
+	}
+	foreach ( $sets as $rate => $list ) {
+		foreach ( array_chunk( $list, 500 ) as $chunk ) {
+			$wpdb->query( "UPDATE {$t} SET meta_value = '" . $rate . "' WHERE meta_key = '_bg_vat' AND order_item_id IN (" . implode( ',', $chunk ) . ')' );
+		}
+	}
+	// phpcs:enable
+	update_option( 'bg_legacy_vat_fix', '1', false );
+} );
+
 /* ---------- Import ---------- */
 
 /** A már importált OneMin-azonosítók a megadottak közül. */
@@ -158,7 +191,11 @@ function bg_legacy_create( array $r ) {
 		if ( ! empty( $it['gift'] ) ) {
 			$item->add_meta_data( 'Ajándék', 'igen' );
 		}
-		$item->add_meta_data( '_bg_vat', (string) $it['vat'] );
+		$vat = (string) ( $it['vat'] ?? '' );
+		if ( ! in_array( $vat, array( '5', '18', '27' ), true ) ) {
+			$vat = 'Tőkehúsok' === ( $it['cat'] ?? '' ) ? '5' : '27';
+		}
+		$item->add_meta_data( '_bg_vat', $vat );
 		$item->add_meta_data( '_bg_1min_cat', (string) ( $it['cat'] ?? '' ) );
 		$item->add_meta_data( '_bg_1min_pid', (string) ( $it['pid'] ?? '' ) );
 		$o->add_item( $item );
