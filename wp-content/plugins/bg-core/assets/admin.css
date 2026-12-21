@@ -1,0 +1,346 @@
+/*
+ * Bio-Goods Admin – arculat.
+ * Kiosztás, méretek és elrendezés a OneMin admin szerint (64 px-es felső sáv, 256 px-es oldalsáv,
+ * 14 px-es alapbetű, 24 px-es címek, 16 px-es kártyasarkok, 36 px magas mezők és gombok),
+ * színek és betűtípus a Bio-Goods arculatából. Csak a Bio-Goods Admin nézetben töltődik be.
+ */
+
+@font-face{font-family:'Manrope';font-style:normal;font-display:swap;font-weight:200 800;src:url(fonts/manrope-latin-ext-wght-normal.woff2) format('woff2-variations');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Manrope';font-style:normal;font-display:swap;font-weight:200 800;src:url(fonts/manrope-latin-wght-normal.woff2) format('woff2-variations');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+:root{
+	--bg-yellow:#E3AF00;--bg-yellow-soft:#FFF6DA;--bg-black:#161615;--bg-red:#B30024;--bg-red-2:#94001E;--bg-cream:#F5F0E6;
+	--bg-line:#E7E5E2;--bg-line-2:#F0EEEA;--bg-muted:#6E6C68;--bg-text:#161615;--bg-page:#F8F7F5;--bg-soft:#F3F2EF;--bg-side:#FBFAF8;
+	--bg-radius:16px;--bg-r-ctl:10px;--bg-top:64px;--bg-sidew:256px;
+	--bg-font:'Manrope',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+	/* a WordPress és a WooCommerce saját kék kiemelőszíne helyett */
+	--wp-admin-theme-color:#161615;--wp-admin-theme-color--rgb:22,22,21;--wp-admin-theme-color-darker-10:#000;--wp-admin-theme-color-darker-10--rgb:0,0,0;--wp-admin-theme-color-darker-20:#000;--wp-admin-theme-color-darker-20--rgb:0,0,0;
+	--wp-components-color-accent:#161615;--wp-components-color-accent-darker-10:#000;--wp-components-color-accent-darker-20:#000
+}
+
+/* ---------- alap ---------- */
+html.wp-toolbar{padding-top:0!important}
+#wpadminbar{display:none!important}
+body.bg-con,body.bg-con #wpwrap{background:var(--bg-page)}
+body.bg-con,body.bg-con #wpwrap,body.bg-con .wp-core-ui,body.bg-con input,body.bg-con select,body.bg-con textarea,body.bg-con button,body.bg-con .button,body.bg-con h1,body.bg-con h2,body.bg-con h3,body.bg-con h4,body.bg-con .select2-container{font-family:var(--bg-font)}
+body.bg-con{color:var(--bg-text);font-size:14px;line-height:20px;-webkit-font-smoothing:antialiased}
+body.bg-con #adminmenumain,body.bg-con #wpfooter{display:none}
+body.bg-con #wpcontent,body.bg-con #wpfooter{margin-left:var(--bg-sidew)}
+body.bg-con #wpcontent{padding:var(--bg-top) 0 0}
+body.bg-con #wpbody-content{padding-bottom:48px}
+body.bg-con a{color:var(--bg-black)}
+body.bg-con a:hover,body.bg-con a:active{color:var(--bg-red)}
+body.bg-con a:focus{box-shadow:0 0 0 2px rgba(227,175,0,.55);outline:0;border-radius:4px}
+body.bg-con .wp-core-ui .button-link,body.bg-con .button-link{color:var(--bg-black)}
+body.bg-con .submitdelete,body.bg-con a.submitdelete,body.bg-con .button-link-delete,body.bg-con .delete a,body.bg-con .trash a,body.bg-con a.delete{color:var(--bg-red)!important}
+
+/* ---------- felső sáv (OneMin: 64 px, középen a logó) ---------- */
+.bg-top{position:fixed;top:0;left:var(--bg-sidew);right:0;height:var(--bg-top);background:var(--bg-black);color:#fff;z-index:9989;display:flex;align-items:center;gap:8px;padding:0 16px;box-sizing:border-box}
+.bg-top__toggle{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#fff;cursor:pointer;display:grid;place-items:center;padding:0}
+.bg-top__toggle:hover{background:rgba(255,255,255,.1)}
+.bg-top__toggle svg{width:18px;height:18px}
+.bg-top__brand{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;color:#fff!important;text-decoration:none;font-weight:800;letter-spacing:.08em;font-size:16px;white-space:nowrap}
+.bg-top__brand:focus{box-shadow:none}
+.bg-top__brand b{color:var(--bg-yellow);font-weight:600;letter-spacing:0;font-size:15px}
+.bg-top__mark{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--bg-yellow);color:var(--bg-black);font-size:12px;letter-spacing:0;font-weight:800}
+.bg-top__right{margin-left:auto;display:flex;align-items:center;gap:4px}
+.bg-top__right a{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:8px;color:#F5F0E6!important;text-decoration:none;font-size:13px;font-weight:500}
+.bg-top__right a:hover{background:rgba(255,255,255,.1);color:#fff!important}
+.bg-top__right a svg{width:16px;height:16px}
+.bg-top__user{color:#bdb7aa;font-size:13px;padding:0 6px}
+
+/* ---------- oldalsáv (OneMin: 256 px, 36 px-es menüpontok) ---------- */
+.bg-side{position:fixed;top:0;bottom:0;left:0;width:var(--bg-sidew);background:var(--bg-side);border-right:1px solid var(--bg-line);z-index:9990;display:flex;flex-direction:column;font-size:14px;box-sizing:border-box}
+.bg-side__brand{display:flex;align-items:center;gap:10px;height:var(--bg-top);flex:0 0 var(--bg-top);padding:0 16px;background:var(--bg-black);color:#F5F0E6;text-decoration:none;box-sizing:border-box}
+.bg-side__brand:hover,.bg-side__brand:focus{color:#fff;box-shadow:none}
+.bg-side__brand b{display:block;font-size:14px;font-weight:700;color:#fff;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.bg-side__brand small{display:block;color:#bdb7aa;font-size:12px;line-height:16px}
+.bg-side__logo{flex:0 0 32px;width:32px;height:32px;border-radius:8px;background:var(--bg-yellow);color:var(--bg-black);display:grid;place-items:center;font-weight:800;font-size:12px}
+.bg-side__nav{flex:1;overflow-y:auto;padding:8px;scrollbar-width:thin;scrollbar-color:var(--bg-line) transparent}
+.bg-side a.bg-side__link,.bg-side summary{display:flex;align-items:center;gap:8px;height:36px;padding:0 8px;border-radius:var(--bg-r-ctl);color:#333;text-decoration:none;cursor:pointer;font-weight:500;font-size:14px;line-height:20px;list-style:none;margin:0 0 2px;box-sizing:border-box}
+.bg-side summary::-webkit-details-marker{display:none}
+.bg-side summary::after{content:"";margin-left:auto;width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);transition:transform .15s;margin-right:6px;opacity:.7}
+.bg-side details[open]>summary::after{transform:rotate(-135deg)}
+.bg-side .dashicons{font-size:16px;width:16px;height:16px;color:currentColor}
+.bg-side a.bg-side__link:hover,.bg-side summary:hover{background:#F1EFEB;color:var(--bg-black)}
+.bg-side details>div{padding:0 0 6px}
+.bg-side a.bg-side__sub{display:flex;align-items:center;height:32px;padding:0 8px 0 32px;border-radius:var(--bg-r-ctl);color:#3f3f3c;text-decoration:none;margin:0 0 2px;font-size:13px;font-weight:400;box-sizing:border-box}
+.bg-side a.bg-side__sub:hover{background:#F1EFEB;color:var(--bg-black)}
+.bg-side a.is-active{background:var(--bg-yellow)!important;color:var(--bg-black)!important;font-weight:700}
+.bg-side details.is-open>summary{color:var(--bg-red)}
+.bg-side__foot{border-top:1px solid var(--bg-line);padding:12px 16px;color:var(--bg-muted);font-size:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.bg-side__foot a{color:var(--bg-muted)}
+body.bg-side-closed .bg-side{transform:translateX(-100%)}
+body.bg-side-closed #wpcontent{margin-left:0}
+body.bg-side-closed .bg-top{left:0}
+.bg-side,.bg-top,body.bg-con #wpcontent{transition:transform .2s,left .2s,margin-left .2s}
+@media screen and (max-width:782px){
+	body.bg-con #wpcontent,body.bg-con #wpfooter{margin-left:0}
+	.bg-top{left:0}
+	.bg-top__user,.bg-top__right .bg-top__txt{display:none}
+	.bg-side{transform:translateX(-100%);box-shadow:0 0 30px rgba(0,0,0,.25)}
+	body.bg-side-open .bg-side{transform:none}
+	.bg-top__brand{font-size:14px}
+}
+@media print{.bg-side,.bg-top{display:none!important}body.bg-con #wpcontent{margin-left:0!important;padding-top:0!important}}
+
+/* ---------- WordPress-elemek a munkafelületen ---------- */
+body.bg-own #wpbody-content>.notice,body.bg-own #wpbody-content>.update-nag,body.bg-own .bg-c>.notice,body.bg-own .bg-c>.update-nag,body.bg-own .bg-c .bg-head~.notice,body.bg-own .wrap>.notice:not(.bg-keep),body.bg-own .update-nag{display:none!important}
+body.bg-own #screen-meta-links{display:none}
+/* a WooCommerce saját felső fejléce (Activity panel) nem kell: a cím az oldalon van */
+body.bg-con .woocommerce-layout__header,body.bg-con #woocommerce-embedded-root>.woocommerce-layout>.woocommerce-layout__header{display:none!important}
+body.bg-con.woocommerce-embed-page #wpbody,body.bg-con.woocommerce-page #wpbody{margin-top:0!important}
+body.bg-con.woocommerce-embed-page .wrap{padding-top:24px!important}
+
+/* ---------- WordPress-oldalak (rendelés, termék, kupon, beállítások) ---------- */
+body.bg-con .wrap{max-width:1600px;margin:0 auto!important;padding:24px!important;box-sizing:border-box}
+body.bg-con .wrap h1,body.bg-con .wrap .wp-heading-inline,body.bg-con .woocommerce-layout__header-heading{font-size:24px!important;line-height:32px!important;font-weight:700!important;color:var(--bg-black);padding:0!important;margin:0 8px 4px 0!important}
+body.bg-con .wrap h2{font-size:18px;line-height:26px;font-weight:700}
+body.bg-con .wrap h3{font-size:16px;line-height:24px;font-weight:700}
+body.bg-con .wrap .subtitle{color:var(--bg-muted)}
+body.bg-con hr.wp-header-end{margin:12px 0 16px;border:0}
+body.bg-con .description,body.bg-con p.description,body.bg-con .form-table td p.description{color:var(--bg-muted);font-size:13px}
+
+/* gombok: OneMin-méret (36 px, 10 px-es sarok), kék helyett fekete-piros */
+body.bg-con .wp-core-ui .button,body.bg-con .wp-core-ui .button-secondary,body.bg-con .button,body.bg-con .page-title-action,body.bg-con .wrap .add-new-h2,body.bg-con .wrap .page-title-action,body.bg-con #screen-meta-links .show-settings{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;line-height:20px;padding:0 16px;border-radius:var(--bg-r-ctl)!important;border:1px solid var(--bg-line)!important;background:#fff!important;color:var(--bg-black)!important;font-size:14px;font-weight:600;box-shadow:0 1px 2px rgba(22,22,21,.04)!important;text-shadow:none;text-decoration:none;vertical-align:middle;box-sizing:border-box;transition:background .12s,border-color .12s}
+body.bg-con .wp-core-ui .button:hover,body.bg-con .button:hover,body.bg-con .page-title-action:hover,body.bg-con #screen-meta-links .show-settings:hover{background:var(--bg-soft)!important;border-color:#D9D6D0!important;color:var(--bg-black)!important}
+body.bg-con .wp-core-ui .button:focus,body.bg-con .button:focus,body.bg-con .page-title-action:focus{box-shadow:0 0 0 3px rgba(227,175,0,.45)!important;outline:0}
+body.bg-con .wp-core-ui .button-primary,body.bg-con .button-primary,body.bg-con .wp-core-ui .button.button-primary,body.bg-con .button.button-primary,body.bg-con .wp-core-ui button.components-button.is-primary,body.bg-con .components-button.is-primary{background:var(--bg-red)!important;border-color:var(--bg-red)!important;color:#fff!important}
+body.bg-con .wp-core-ui .button-primary:hover,body.bg-con .button-primary:hover,body.bg-con .button.button-primary:hover,body.bg-con .components-button.is-primary:hover{background:var(--bg-red-2)!important;border-color:var(--bg-red-2)!important;color:#fff!important}
+body.bg-con .wp-core-ui .button-primary[disabled],body.bg-con .wp-core-ui .button-primary.disabled{background:#d9a3ad!important;border-color:#d9a3ad!important;color:#fff!important}
+body.bg-con .wp-core-ui .button-small,body.bg-con .button-small,body.bg-con .button.button-small{min-height:28px;padding:0 10px;font-size:12px;border-radius:8px!important}
+body.bg-con .wp-core-ui .button-hero,body.bg-con .button.button-hero{min-height:44px;padding:0 20px;font-size:15px}
+body.bg-con .wp-core-ui .button.button-large{min-height:40px}
+body.bg-con .wrap .page-title-action{position:static;top:auto;margin:0 0 4px 8px}
+body.bg-con .components-button.is-secondary,body.bg-con .components-button.is-tertiary{color:var(--bg-black);box-shadow:inset 0 0 0 1px var(--bg-line);border-radius:var(--bg-r-ctl)}
+body.bg-con .components-button.is-link{color:var(--bg-black)}
+
+/* mezők */
+body.bg-con input[type=text],body.bg-con input[type=search],body.bg-con input[type=email],body.bg-con input[type=url],body.bg-con input[type=tel],body.bg-con input[type=password],body.bg-con input[type=number],body.bg-con input[type=date],body.bg-con input[type=time],body.bg-con input[type=datetime-local],body.bg-con select,body.bg-con textarea{border:1px solid var(--bg-line);border-radius:var(--bg-r-ctl);background-color:#fff;box-shadow:0 1px 2px rgba(22,22,21,.04);color:var(--bg-black);font-size:14px}
+body.bg-con input[type=text],body.bg-con input[type=search],body.bg-con input[type=email],body.bg-con input[type=url],body.bg-con input[type=tel],body.bg-con input[type=password],body.bg-con input[type=number],body.bg-con input[type=date],body.bg-con input[type=time],body.bg-con input[type=datetime-local],body.bg-con select{min-height:36px;line-height:20px;padding:0 12px}
+body.bg-con select{padding-right:32px}
+body.bg-con textarea{padding:8px 12px}
+body.bg-con input:focus,body.bg-con select:focus,body.bg-con textarea:focus{border-color:var(--bg-yellow)!important;box-shadow:0 0 0 3px rgba(227,175,0,.25)!important;outline:0}
+body.bg-con input[type=checkbox],body.bg-con input[type=radio]{border:1.5px solid #A8A49C;box-shadow:none;width:18px;height:18px;min-width:18px}
+body.bg-con input[type=checkbox]{border-radius:5px}
+body.bg-con input[type=checkbox]:checked{background:var(--bg-black);border-color:var(--bg-black)}
+body.bg-con input[type=checkbox]:checked::before{content:url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2020%2020%27%3E%3Cpath%20d%3D%27M14.83%204.89l1.34.94-5.81%208.38H9.02L5.78%209.67l1.34-1.25%202.57%202.4z%27%20fill%3D%27%23ffffff%27%2F%3E%3C%2Fsvg%3E");margin:-2px 0 0 -2px;width:20px;height:20px}
+body.bg-con input[type=radio]:checked{border-color:var(--bg-red)}
+body.bg-con input[type=radio]:checked::before{background:var(--bg-red)}
+body.bg-con .select2-container .select2-selection--single,body.bg-con .select2-container .select2-selection--multiple{min-height:36px;border:1px solid var(--bg-line)!important;border-radius:var(--bg-r-ctl)!important;box-shadow:0 1px 2px rgba(22,22,21,.04)}
+body.bg-con .select2-container .select2-selection--single .select2-selection__rendered{line-height:34px;padding-left:12px}
+body.bg-con .select2-container .select2-selection--single .select2-selection__arrow{height:34px}
+body.bg-con .select2-dropdown{border-color:var(--bg-line);border-radius:var(--bg-r-ctl);overflow:hidden}
+body.bg-con .select2-results__option--highlighted[aria-selected],body.bg-con .select2-results__option--highlighted[data-selected]{background:var(--bg-black)!important;color:#fff!important}
+
+/* értesítések */
+body.bg-con .notice,body.bg-con div.error,body.bg-con div.updated{border-radius:12px;border:1px solid var(--bg-line);border-left-width:4px;box-shadow:none;margin:0 0 16px;padding:8px 14px}
+body.bg-con .notice-success,body.bg-con div.updated{border-left-color:#2E7D32}
+body.bg-con .notice-warning{border-left-color:var(--bg-yellow)}
+body.bg-con .notice-error,body.bg-con div.error{border-left-color:var(--bg-red)}
+body.bg-con .notice-info{border-left-color:var(--bg-black)}
+
+/* dobozok (rendelés- és termékszerkesztő) */
+body.bg-con .postbox,body.bg-con .stuffbox{border:1px solid var(--bg-line);border-radius:var(--bg-radius);box-shadow:none;background:#fff}
+body.bg-con .postbox>.postbox-header{border-bottom:1px solid var(--bg-line-2);border-radius:var(--bg-radius) var(--bg-radius) 0 0}
+body.bg-con .postbox .hndle,body.bg-con .postbox>.postbox-header .hndle,body.bg-con .stuffbox .hndle{font-size:15px;line-height:22px;font-weight:700;padding:14px 20px}
+body.bg-con .postbox .inside{padding:4px 20px 16px;font-size:14px}
+body.bg-con .postbox .handle-order-higher,body.bg-con .postbox .handle-order-lower{display:none}
+body.bg-con .postbox .handlediv{border-radius:8px}
+body.bg-con #titlediv #title{min-height:44px;font-size:20px;font-weight:600;padding:0 14px;border-radius:12px}
+body.bg-con .wp-editor-container{border:1px solid var(--bg-line);border-radius:12px;overflow:hidden}
+body.bg-con .wp-switch-editor{border-radius:8px 8px 0 0}
+body.bg-con #major-publishing-actions{background:var(--bg-page);border-top:1px solid var(--bg-line-2);border-radius:0 0 var(--bg-radius) var(--bg-radius)}
+body.bg-con #post-body-content,body.bg-con #postbox-container-1{font-size:14px}
+body.bg-con #woocommerce-product-data ul.wc-tabs{background:var(--bg-page);border-right:1px solid var(--bg-line-2)}
+body.bg-con #woocommerce-product-data ul.wc-tabs li a{color:var(--bg-black);padding:10px 12px}
+body.bg-con #woocommerce-product-data ul.wc-tabs li.active a{background:var(--bg-yellow);color:var(--bg-black)}
+body.bg-con #woocommerce-product-data ul.wc-tabs li a::before{color:currentColor}
+body.bg-con #order_data h2{font-size:20px;line-height:28px;font-weight:700}
+body.bg-con #order_data h3{font-size:15px;font-weight:700}
+body.bg-con #order_data .order_data_column a.edit_address{color:var(--bg-muted)}
+body.bg-con .woocommerce_order_items_wrapper table.woocommerce_order_items thead th{font-size:13px;font-weight:600;color:var(--bg-muted);background:var(--bg-page)}
+body.bg-con .wc-order-totals-items,body.bg-con .wc-order-data-row{background:#fff}
+
+/* listák (rendelések, termékek, kuponok, felhasználók) */
+body.bg-con .wp-list-table,body.bg-con table.widefat{border:1px solid var(--bg-line);border-radius:var(--bg-radius);border-collapse:separate;border-spacing:0;box-shadow:none;overflow:hidden;background:#fff}
+body.bg-con .wp-list-table thead th,body.bg-con .wp-list-table thead td,body.bg-con .wp-list-table tfoot th,body.bg-con .wp-list-table tfoot td,body.bg-con table.widefat thead th,body.bg-con table.widefat thead td{font-size:14px;font-weight:500;color:var(--bg-muted);background:#fff;border-bottom:1px solid var(--bg-line);padding:10px 12px;line-height:20px}
+body.bg-con .wp-list-table thead th a,body.bg-con .wp-list-table tfoot th a{color:var(--bg-muted)}
+body.bg-con .wp-list-table tfoot th,body.bg-con .wp-list-table tfoot td{border-bottom:0;border-top:1px solid var(--bg-line)}
+body.bg-con .wp-list-table td,body.bg-con .wp-list-table th.check-column,body.bg-con table.widefat td{font-size:14px;line-height:20px;padding:12px;vertical-align:middle}
+body.bg-con .wp-list-table th.check-column{padding:12px 8px 12px 12px;width:2.6em}
+body.bg-con .wp-list-table tbody tr td,body.bg-con .wp-list-table tbody tr th{border-bottom:1px solid var(--bg-line-2)}
+body.bg-con .wp-list-table tbody tr:last-child td,body.bg-con .wp-list-table tbody tr:last-child th{border-bottom:0}
+body.bg-con .striped>tbody>:nth-child(odd),body.bg-con .alternate{background:#fff}
+body.bg-con .wp-list-table tbody tr:hover{background:#FCFBF8}
+body.bg-con .wp-list-table .row-title,body.bg-con .wp-list-table td.column-order_number a,body.bg-con .wp-list-table strong>a{color:var(--bg-black);font-weight:700}
+body.bg-con .wp-list-table .row-actions{color:var(--bg-muted);font-size:12px}
+body.bg-con .wp-list-table .row-actions a{color:var(--bg-muted)}
+body.bg-con .tablenav{height:auto;margin:12px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+body.bg-con .tablenav .actions{display:flex;gap:8px;align-items:center;padding:0;overflow:visible}
+body.bg-con .tablenav .actions select{float:none;margin:0}
+body.bg-con .tablenav .tablenav-pages{margin-left:auto}
+body.bg-con .tablenav .tablenav-pages .button,body.bg-con .tablenav-pages-navspan{min-width:36px;min-height:36px;padding:0 8px;border-radius:var(--bg-r-ctl)}
+body.bg-con .subsubsub{font-size:13px;margin:4px 0 0;display:flex;flex-wrap:wrap;gap:4px;float:none}
+body.bg-con .subsubsub li{font-size:0}
+body.bg-con .subsubsub a{display:inline-flex;gap:4px;align-items:center;height:28px;padding:0 12px;border-radius:8px;border:1px solid var(--bg-line);background:#fff;color:var(--bg-black);font-size:12px;font-weight:600}
+body.bg-con .subsubsub a .count{color:var(--bg-muted);font-weight:500}
+body.bg-con .subsubsub a.current{background:var(--bg-red);border-color:var(--bg-red);color:#fff}
+body.bg-con .subsubsub a.current .count{color:#fff}
+body.bg-con p.search-box{display:flex;gap:8px;margin:4px 0 0}
+body.bg-con mark.order-status{border-radius:999px;font-size:12px;font-weight:600;line-height:24px}
+body.bg-con mark.order-status>span{margin:0 10px}
+
+/* fülek (WooCommerce beállítások) */
+body.bg-con .nav-tab-wrapper,body.bg-con .wrap h2.nav-tab-wrapper,body.bg-con .woo-nav-tab-wrapper{border-bottom:0;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0 0 20px}
+body.bg-con .nav-tab{float:none;margin:0;display:inline-flex;align-items:center;height:36px;padding:0 14px;border:1px solid var(--bg-line);border-radius:var(--bg-r-ctl);background:#fff;color:var(--bg-black);font-size:14px;font-weight:600;line-height:20px}
+body.bg-con .nav-tab:hover{background:var(--bg-soft);color:var(--bg-black)}
+body.bg-con .nav-tab-active,body.bg-con .nav-tab-active:hover,body.bg-con .nav-tab-active:focus{background:var(--bg-black);border-color:var(--bg-black);color:#fff}
+body.bg-con .woocommerce .subsubsub{margin-bottom:12px}
+
+/* beállítás-űrlapok */
+body.bg-con .form-table{background:#fff;border:1px solid var(--bg-line);border-radius:var(--bg-radius);border-collapse:separate;border-spacing:0;margin:0 0 20px}
+body.bg-con .form-table th{font-size:14px;font-weight:600;padding:16px 10px 16px 20px;width:220px}
+body.bg-con .form-table td{font-size:14px;padding:12px 20px 12px 10px}
+body.bg-con .form-table tr+tr th,body.bg-con .form-table tr+tr td{border-top:1px solid var(--bg-line-2)}
+body.bg-con .woocommerce table.form-table .select2-container{min-width:320px!important}
+body.bg-con .woocommerce-help-tip{color:var(--bg-muted)}
+body.bg-con .wc-settings-row-wrapper,body.bg-con .woocommerce .wc-settings-prevent-change-event{font-size:14px}
+body.bg-con p.submit{padding:8px 0}
+
+/* képernyő-beállítások és súgó */
+body.bg-con #screen-meta-links{margin:12px 24px 0 0}
+body.bg-con #screen-meta-links .show-settings{min-height:30px;padding:0 12px;font-size:12px}
+body.bg-con #screen-meta-links .show-settings::after{display:none}
+body.bg-con #screen-meta{border-radius:var(--bg-radius);border-color:var(--bg-line);margin:12px 24px 0}
+
+/* ---------- saját oldalak: középre zárt oszlop, kártyák (OneMin-kiosztás) ---------- */
+.bg-c{max-width:1600px;margin:0 auto!important;padding:24px!important;color:var(--bg-text);font-size:14px;line-height:20px;box-sizing:border-box}
+.bg-c.bg-narrow{max-width:960px}
+.bg-c .bg-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 24px}
+.bg-c h1{font-size:24px;line-height:32px;font-weight:700;margin:0;padding:0}
+.bg-c .bg-lead{color:var(--bg-muted);margin:4px 0 0;font-size:14px;line-height:20px}
+.bg-c h2{font-size:16px;line-height:24px;font-weight:700;margin:0 0 16px}
+.bg-c .bg-panel,.bg-c .bg-tile,.bg-c .bg-list,.bg-c .bg-cat-card{background:#fff;border:1px solid var(--bg-line);border-radius:var(--bg-radius);box-shadow:0 1px 2px rgba(22,22,21,.03)}
+.bg-c .bg-panel{padding:24px;margin:0 0 16px}
+.bg-c .bg-panel.bg-filter{background:#fff}
+.bg-c .bg-row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+.bg-c .bg-row label{display:flex;flex-direction:column;gap:6px;font-weight:500;font-size:12px;line-height:16px;color:var(--bg-muted)}
+.bg-c input[type=date],.bg-c input[type=search],.bg-c input[type=text],.bg-c input[type=number],.bg-c input[type=email],.bg-c input[type=tel],.bg-c select{background:var(--bg-soft);border:1px solid var(--bg-line);border-radius:var(--bg-r-ctl);min-height:36px;padding:0 12px;font-size:14px;box-shadow:none;color:var(--bg-black)}
+.bg-c select{padding-right:32px}
+.bg-c input:focus,.bg-c select:focus{background:#fff}
+.bg-c .button{min-height:36px}
+.bg-c .bg-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.bg-c .bg-chip{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--bg-line);background:#fff;color:var(--bg-black);text-decoration:none;font-size:12px;font-weight:600;box-shadow:0 1px 2px rgba(22,22,21,.05)}
+.bg-c .bg-chip:hover{background:var(--bg-soft);color:var(--bg-black)}
+.bg-c .bg-chip.is-on{background:var(--bg-red);border-color:var(--bg-red);color:#fff}
+.bg-c .bg-seg{display:inline-flex;background:var(--bg-soft);border-radius:var(--bg-r-ctl);padding:3px;gap:2px}
+.bg-c .bg-seg a{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:8px;text-decoration:none;color:#3f3f3c;font-weight:600;font-size:12px}
+.bg-c .bg-seg a.is-on{background:#fff;color:var(--bg-black);box-shadow:0 1px 3px rgba(22,22,21,.12)}
+.bg-c .bg-seg-l{font-size:12px;font-weight:500;color:var(--bg-muted);margin-left:6px}
+.bg-c table.bg-kv th{width:220px;text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;background:transparent;color:var(--bg-muted)}
+.bg-c .bg-list{overflow:hidden}
+.bg-c .bg-list__head{padding:16px 24px;font-size:16px;line-height:24px;color:var(--bg-black);border-bottom:1px solid var(--bg-line-2);font-weight:700}
+.bg-c .bg-ord{display:grid;grid-template-columns:56px minmax(140px,1.2fr) minmax(180px,2fr) 132px 84px minmax(140px,1fr) 118px 104px;gap:12px;align-items:center;padding:12px 24px 12px 20px;border-bottom:1px solid var(--bg-line-2);border-left:4px solid var(--bg-yellow);text-decoration:none;color:var(--bg-black);font-size:14px}
+.bg-c .bg-ord:last-child{border-bottom:0}
+.bg-c .bg-ord:hover{background:#FCFBF8;color:var(--bg-black)}
+.bg-c .bg-ord.st-completed{border-left-color:#2E7D32}
+.bg-c .bg-ord.st-on-hold,.bg-c .bg-ord.st-pending{border-left-color:var(--bg-red)}
+.bg-c .bg-ord.st-cancelled,.bg-c .bg-ord.st-refunded,.bg-c .bg-ord.st-failed{border-left-color:#A8A49C;opacity:.65}
+.bg-c .bg-ord__no{font-weight:700;background:var(--bg-soft);border-radius:8px;text-align:center;padding:6px 0}
+.bg-c .bg-ord__sum{text-align:right;font-weight:700;white-space:nowrap;font-size:15px}
+.bg-c .bg-pill{display:inline-block;font-size:12px;line-height:16px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--bg-soft);color:#3f3f3c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bg-c .bg-pill.ok{background:#E7F4EA;color:#1E6B2A}.bg-c .bg-pill.warn{background:#FFF3D1;color:#7A5A00}.bg-c .bg-pill.bad{background:#FBE7EA;color:#8A0019}
+.bg-c .bg-muted{color:var(--bg-muted)}
+.bg-c .bg-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:0 0 16px}
+.bg-c .bg-tile{padding:24px}
+.bg-c .bg-tile small{display:block;color:#3f3f3c;font-weight:600;font-size:14px;line-height:20px;text-transform:none;letter-spacing:0}
+.bg-c .bg-tile b{display:block;font-size:24px;line-height:32px;margin-top:16px;font-weight:700;letter-spacing:-.01em}
+.bg-c .bg-grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}
+.bg-c .bg-grid2.even{grid-template-columns:1fr 1fr}
+.bg-c .bg-grid-side{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:1100px){.bg-c .bg-grid2,.bg-c .bg-grid2.even,.bg-c .bg-grid-side{grid-template-columns:1fr}.bg-c .bg-ord{grid-template-columns:48px 1fr 1fr;row-gap:4px}.bg-c .bg-ord>*:nth-child(n+4){font-size:13px}}
+.bg-c table.bg-t{width:100%;border-collapse:collapse;background:#fff;font-size:14px}
+.bg-c table.bg-t th,.bg-c table.bg-t td{padding:8px 12px;border-bottom:1px solid var(--bg-line-2);text-align:left;vertical-align:middle;line-height:20px}
+.bg-c table.bg-t tr:last-child td{border-bottom:0}
+.bg-c table.bg-t th{height:40px;font-size:14px;text-transform:none;letter-spacing:0;color:var(--bg-muted);font-weight:500;background:#fff;border-bottom:1px solid var(--bg-line)}
+.bg-c table.bg-t td{font-weight:500}
+.bg-c table.bg-t td.num,.bg-c table.bg-t th.num{text-align:right;white-space:nowrap}
+.bg-c table.bg-t tfoot td{font-weight:700;background:var(--bg-page);border-top:1px solid var(--bg-line)}
+.bg-c table.bg-t tr.bg-cat td{background:var(--bg-soft);color:var(--bg-black);font-weight:700}
+.bg-c table.bg-t tr.is-off td{opacity:.55}
+.bg-c table.bg-t tbody tr:hover td{background:#FCFBF8}
+.bg-c .bg-panel>table.bg-t{margin:0 -24px -24px;width:calc(100% + 48px)}
+.bg-c .bg-panel>table.bg-t th:first-child,.bg-c .bg-panel>table.bg-t td:first-child{padding-left:24px}
+.bg-c .bg-panel>table.bg-t th:last-child,.bg-c .bg-panel>table.bg-t td:last-child{padding-right:24px}
+.bg-c .bg-panel__head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 16px;flex-wrap:wrap}
+.bg-c .bg-panel__head h2{margin:0}
+/* oszlopdiagram */
+.bg-c .bg-vchart{display:flex;gap:10px;height:240px;padding:6px 0 0}
+.bg-c .bg-vchart__axis{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--bg-muted);text-align:right;padding-bottom:22px;min-width:40px}
+.bg-c .bg-vchart__plot{flex:1;display:flex;align-items:flex-end;gap:4px;border-left:1px solid var(--bg-line);border-bottom:1px solid var(--bg-line);position:relative;background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),var(--bg-line-2) calc(25% - 1px),var(--bg-line-2) 25%)}
+.bg-c .bg-vchart__col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;position:relative}
+.bg-c .bg-vchart__bar{width:min(46px,80%);background:var(--bg-yellow);border-radius:6px 6px 0 0;min-height:2px;transition:background .15s}
+.bg-c .bg-vchart__col:hover .bg-vchart__bar,.bg-c .bg-vchart__col.is-on .bg-vchart__bar{background:var(--bg-red)}
+.bg-c .bg-vchart__lbl{position:absolute;bottom:-20px;font-size:11px;color:var(--bg-muted);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.bg-c .bg-vchart a.bg-vchart__col{text-decoration:none}
+/* vízszintes oszlopok */
+.bg-c .bg-hrow{display:grid;grid-template-columns:minmax(120px,220px) 1fr 120px;gap:12px;align-items:center;margin:0 0 8px;font-size:13px}
+.bg-c .bg-hrow span:first-child{text-align:right;color:#3f3f3c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bg-c .bg-hrow i{display:block;height:16px;background:var(--bg-red);border-radius:0 6px 6px 0;min-width:2px}
+.bg-c .bg-hrow b{text-align:right;white-space:nowrap}
+.bg-c .bg-hbar{height:8px;background:var(--bg-soft);border-radius:4px;overflow:hidden;margin-top:6px}
+.bg-c .bg-hbar i{display:block;height:100%;background:var(--bg-yellow)}
+/* hőtérkép */
+.bg-c .bg-heat{overflow-x:auto}
+.bg-c .bg-heat table{border-collapse:separate;border-spacing:3px;width:100%}
+.bg-c .bg-heat th{font-size:11px;color:var(--bg-muted);font-weight:600;padding:4px 6px;white-space:nowrap}
+.bg-c .bg-heat th.row{text-align:left;color:var(--bg-black);font-size:13px;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.bg-c .bg-heat td{height:32px;min-width:36px;border-radius:6px;background:var(--bg-soft);text-align:center;font-size:11px;font-weight:700;color:var(--bg-black)}
+.bg-c .bg-heat td.sum,.bg-c .bg-heat th.sum{background:transparent;text-align:right;font-weight:800}
+.bg-c .bg-heat-legend{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--bg-muted)}
+.bg-c .bg-heat-legend i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#F3F2EF,#FBE3A0,#E3AF00,#B30024)}
+.bg-c .bg-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.bg-c .bg-cat-card{padding:24px;display:flex;flex-direction:column;gap:8px}
+.bg-c .bg-cat-card h3{margin:0;font-size:16px;line-height:24px}
+.bg-c .bg-cat-card h3 a{color:var(--bg-black);text-decoration:none}
+.bg-c .bg-pager{display:flex;gap:8px;align-items:center;justify-content:center;margin:16px 0}
+.bg-c input.bg-num{width:96px;text-align:right}
+.bg-c .bg-msg{background:#E7F4EA;border-radius:12px;padding:12px 16px;margin:0 0 16px;color:#1E6B2A;font-weight:600}
+.bg-c .bg-note{background:var(--bg-yellow-soft);border-radius:12px;padding:12px 16px;margin:0 0 16px;color:#5C4400}
+.bg-c .bg-empty{padding:32px;text-align:center;color:var(--bg-muted)}
+.bg-c .bg-hero{border-radius:var(--bg-radius);padding:24px;background:var(--bg-black);color:#fff;margin:0 0 16px;position:relative;overflow:hidden}
+.bg-c .bg-hero::after{content:"";position:absolute;right:-40px;top:-40px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(227,175,0,.45),rgba(227,175,0,0) 70%)}
+.bg-c .bg-hero h1{color:#fff}
+.bg-c .bg-hero .bg-lead{color:#D9D3C4}
+
+/* ---------- a régi nézetek (Mai nap, Járatlista, Komissiózó, Területek) ugyanígy ---------- */
+body.bg-con .wrap.bg-adm{max-width:1600px}
+body.bg-con .wrap.bg-adm>h1{margin-bottom:24px!important}
+body.bg-con .wrap.bg-adm h1 .bg-muted{font-weight:500;color:var(--bg-muted)}
+body.bg-con .bg-adm .bg-filters{gap:16px;margin:0 0 16px;padding:24px;background:#fff;border:1px solid var(--bg-line);border-radius:var(--bg-radius)}
+body.bg-con .bg-adm .bg-filters label{gap:6px;font-weight:500;font-size:12px;line-height:16px;color:var(--bg-muted)}
+body.bg-con .bg-adm .bg-filters select,body.bg-con .bg-adm .bg-filters input{background:var(--bg-soft)}
+body.bg-con .bg-adm .bg-kpis,body.bg-con .bg-adm .bg-today-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:0 0 16px}
+body.bg-con .bg-adm .bg-kpi{background:#fff;color:#3f3f3c;border:1px solid var(--bg-line);border-radius:var(--bg-radius);padding:24px;min-width:0;font-weight:600;font-size:14px;line-height:20px}
+body.bg-con .bg-adm .bg-kpi b{font-size:24px;line-height:32px;margin-top:16px;color:var(--bg-black);font-weight:700}
+body.bg-con .bg-adm .bg-kpi small{color:var(--bg-muted);font-weight:500;opacity:1}
+body.bg-con .bg-adm a.bg-kpi:hover{border-color:var(--bg-yellow);color:#3f3f3c}
+body.bg-con .bg-adm .bg-actions{gap:8px;margin:0 0 16px}
+body.bg-con .bg-adm .bg-card{background:#fff;border:1px solid var(--bg-line);border-radius:var(--bg-radius);padding:24px}
+body.bg-con .bg-adm .bg-card h2{font-size:16px;line-height:24px;margin:0 0 16px}
+body.bg-con .bg-adm .bg-warn{background:var(--bg-yellow-soft);border-left:0;border-radius:12px;padding:10px 14px}
+body.bg-con .bg-adm table.bg-table{border-collapse:separate;border-spacing:0;border:1px solid var(--bg-line);border-radius:var(--bg-radius);overflow:hidden;font-size:14px}
+body.bg-con .bg-adm table.bg-table th,body.bg-con .bg-adm table.bg-table td{border:0;border-bottom:1px solid var(--bg-line-2);padding:10px 12px;line-height:20px}
+body.bg-con .bg-adm table.bg-table th{background:#fff;color:var(--bg-muted);font-weight:500;border-bottom-color:var(--bg-line)}
+body.bg-con .bg-adm table.bg-table tr:last-child td{border-bottom:0}
+body.bg-con .bg-adm .bg-card table.bg-table{border:0;border-radius:0}
+body.bg-con .bg-adm tr.bg-zone td{background:var(--bg-soft);font-weight:700}
+body.bg-con .bg-adm .bg-pick h3{border-radius:12px 12px 0 0;padding:12px 16px;background:var(--bg-black);font-size:15px}
+body.bg-con .bg-adm .bg-check{border:1.5px solid var(--bg-black);border-radius:6px}
+@media print{
+	body.bg-con .bg-adm .bg-kpi{border:1px solid #000}
+	body.bg-con .bg-adm table.bg-table{border-radius:0}
+}
+body.bg-con .bg-adm table a,body.bg-con .bg-c table a,body.bg-con .bg-adm .bg-card a{text-decoration:none;font-weight:700}
+body.bg-con .bg-adm table a:hover,body.bg-con .bg-c table a:hover,body.bg-con .bg-adm .bg-card a:hover{color:var(--bg-red)}

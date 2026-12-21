@@ -225,178 +225,36 @@ add_filter( 'admin_body_class', function ( $c ) {
 	return $c . ' bg-con' . ( bg_con_is_own_page() ? ' bg-own' : '' );
 } );
 
-/* ---------- Arculat (a OneMin admin kiosztása, Bio-Goods színekkel) ---------- */
+/* ---------- Arculat (a OneMin admin kiosztása, Bio-Goods színekkel): assets/admin.css ---------- */
 
-add_action( 'admin_head', function () {
+add_action( 'admin_enqueue_scripts', function () {
 	if ( ! bg_con_enabled() ) {
 		return;
 	}
-	?>
-	<style id="bg-con-css">
-		:root{--bg-yellow:#E3AF00;--bg-black:#161615;--bg-red:#B30024;--bg-red-2:#D4002B;--bg-cream:#F5F0E6;--bg-line:#ECE7DD;--bg-muted:#6B6E73;--bg-page:#F7F6F3;--bg-radius:16px}
-		body.bg-con{background:var(--bg-page)}
-		body.bg-con #adminmenumain{display:none}
-		body.bg-con #wpcontent,body.bg-con #wpfooter{margin-left:250px}
-		body.bg-con #wpcontent{padding-left:0}
-		body.bg-con #wpbody-content{padding-bottom:48px}
-		body.bg-con #wpfooter{display:none}
-
-		/* felső sáv */
-		body.bg-con #wpadminbar{background:var(--bg-black)}
-		body.bg-con #wpadminbar .ab-item,body.bg-con #wpadminbar a.ab-item,body.bg-con #wpadminbar>#wp-toolbar span.ab-label{color:#F5F0E6}
-		body.bg-con #wpadminbar #wp-admin-bar-site-name>.ab-item:before{color:#F5F0E6}
-		body.bg-con #wpadminbar #wp-admin-bar-bg-brand{position:absolute;left:50%;transform:translateX(-50%)}
-		body.bg-con #wpadminbar #wp-admin-bar-bg-brand>.ab-item{font-weight:800;letter-spacing:.08em;color:#fff;display:flex;align-items:center;gap:8px}
-		body.bg-con #wpadminbar #wp-admin-bar-bg-brand b{color:var(--bg-yellow);font-weight:600;letter-spacing:0;margin-left:2px}
-		body.bg-con #wpadminbar .bg-brand-mark{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--bg-yellow);color:var(--bg-black);font-size:11px;letter-spacing:0}
-
-		/* oldalsáv */
-		.bg-side{position:fixed;top:32px;bottom:0;left:0;width:250px;background:#fff;border-right:1px solid var(--bg-line);z-index:9990;display:flex;flex-direction:column;font-size:13px}
-		.bg-side__brand{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg-black);color:#F5F0E6;text-decoration:none;border-top:1px solid #2a2a28}
-		.bg-side__brand:hover,.bg-side__brand:focus{color:#fff}
-		.bg-side__brand b{display:block;font-size:13px;color:#fff;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
-		.bg-side__brand small{display:block;color:#bdb7aa;font-size:11px}
-		.bg-side__logo{flex:0 0 30px;width:30px;height:30px;border-radius:8px;background:var(--bg-yellow);color:var(--bg-black);display:grid;place-items:center;font-weight:800;font-size:12px}
-		.bg-side__nav{flex:1;overflow-y:auto;padding:12px 10px 16px;scrollbar-width:thin}
-		.bg-side a.bg-side__link,.bg-side summary{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;color:#1d2327;text-decoration:none;cursor:pointer;font-weight:600;list-style:none;line-height:1.3;margin:1px 0}
-		.bg-side summary::-webkit-details-marker{display:none}
-		.bg-side summary::after{content:"";margin-left:auto;width:6px;height:6px;border-right:1.6px solid #8c8f94;border-bottom:1.6px solid #8c8f94;transform:rotate(45deg);transition:transform .15s;margin-right:4px}
-		.bg-side details[open]>summary::after{transform:rotate(-135deg)}
-		.bg-side .dashicons{font-size:17px;width:17px;height:17px;color:#50575e}
-		.bg-side a.bg-side__link:hover,.bg-side summary:hover{background:var(--bg-cream)}
-		.bg-side details>div{padding:2px 0 6px}
-		.bg-side a.bg-side__sub{display:block;padding:6px 10px 6px 37px;border-radius:10px;color:#3c434a;text-decoration:none;margin:1px 0;font-size:12.5px}
-		.bg-side a.bg-side__sub:hover{background:var(--bg-cream);color:#1d2327}
-		.bg-side a.is-active{background:var(--bg-yellow)!important;color:var(--bg-black)!important;font-weight:700}
-		.bg-side a.is-active .dashicons{color:var(--bg-black)}
-		.bg-side details.is-open>summary,.bg-side details.is-open>summary .dashicons{color:var(--bg-red)}
-		.bg-side__foot{border-top:1px solid var(--bg-line);padding:10px 16px;color:var(--bg-muted);font-size:11px;display:flex;justify-content:space-between;gap:8px;align-items:center}
-		.bg-side__foot a{color:var(--bg-muted)}
-		@media screen and (max-width:782px){
-			body.bg-con #wpcontent,body.bg-con #wpfooter{margin-left:0}
-			.bg-side{top:46px;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.25)}
-			body.bg-side-open .bg-side{transform:none}
-			.bg-side-toggle{display:inline-flex!important}
-			body.bg-con #wpadminbar #wp-admin-bar-bg-brand{display:none}
-		}
-		.bg-side-toggle{display:none;position:fixed;left:12px;bottom:14px;z-index:9991;background:var(--bg-black);color:var(--bg-yellow);border:0;border-radius:24px;padding:10px 16px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25)}
-		@media print{.bg-side,.bg-side-toggle{display:none!important}body.bg-con #wpcontent{margin-left:0!important}}
-
-		/* saját oldalak: a WordPress figyelmeztetései nem kellenek a munkafelületen */
-		body.bg-own #wpbody-content>.notice,body.bg-own #wpbody-content>.update-nag,body.bg-own .bg-c>.notice,body.bg-own .bg-c>.update-nag,body.bg-own .bg-c .bg-head~.notice,body.bg-own .wrap>.notice:not(.bg-keep),body.bg-own .update-nag{display:none!important}
-		body.bg-own #screen-meta-links{display:none}
-
-		/* tartalom: középre zárt oszlop, kártyák */
-		.bg-c{max-width:1180px;margin:28px auto 0!important;padding:0 28px!important;color:#1d2327;font-size:13px}
-		.bg-c.bg-narrow{max-width:900px}
-		.bg-c .bg-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 18px}
-		.bg-c h1{font-size:24px;line-height:1.2;font-weight:700;margin:0 0 4px;padding:0}
-		.bg-c .bg-lead{color:var(--bg-muted);margin:0;font-size:13px}
-		.bg-c h2{font-size:15px;font-weight:700;margin:0 0 12px}
-		.bg-c .bg-panel,.bg-c .bg-tile,.bg-c .bg-list,.bg-c .bg-cat-card{background:#fff;border:1px solid var(--bg-line);border-radius:var(--bg-radius);box-shadow:0 1px 2px rgba(22,22,21,.04)}
-		.bg-c .bg-panel{padding:18px 20px;margin:0 0 16px}
-		.bg-c .bg-panel.bg-filter{background:linear-gradient(100deg,#fff 55%,#FFF6DD 100%)}
-		.bg-c .bg-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
-		.bg-c .bg-row label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:11.5px;color:#50575e}
-		.bg-c input[type=date],.bg-c input[type=search],.bg-c input[type=text],.bg-c input[type=number],.bg-c select{background:#F4F3F0;border:1px solid transparent;border-radius:10px;min-height:36px;padding:0 10px;font-size:13px;box-shadow:none;color:#1d2327}
-		.bg-c select{padding-right:28px}
-		.bg-c input:focus,.bg-c select:focus{border-color:var(--bg-yellow);box-shadow:0 0 0 2px rgba(227,175,0,.25);outline:0;background:#fff}
-		.bg-c .button{border-radius:10px;min-height:36px;line-height:34px;padding:0 14px;border-color:#dcdcde;background:#fff;color:#1d2327;font-weight:600}
-		.bg-c .button:hover{border-color:var(--bg-yellow);color:#1d2327;background:#fff}
-		.bg-c .button-primary,.bg-c .button.button-primary{background:var(--bg-red);border-color:var(--bg-red);color:#fff}
-		.bg-c .button-primary:hover,.bg-c .button.button-primary:hover,.bg-c .button-primary:focus{background:var(--bg-red-2);border-color:var(--bg-red-2);color:#fff}
-		.bg-c .button-small{min-height:28px;line-height:26px;padding:0 10px;font-size:12px}
-		.bg-c .bg-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-		.bg-c .bg-chip{display:inline-block;padding:4px 12px;border-radius:999px;border:1px solid #e2ddd2;background:#fff;color:#1d2327;text-decoration:none;font-size:12px;font-weight:600}
-		.bg-c .bg-chip:hover{border-color:var(--bg-red);color:var(--bg-red)}
-		.bg-c .bg-chip.is-on{background:var(--bg-red);border-color:var(--bg-red);color:#fff}
-		.bg-c .bg-seg{display:inline-flex;background:#F4F3F0;border-radius:10px;padding:3px;gap:2px}
-		.bg-c .bg-seg a{padding:5px 12px;border-radius:8px;text-decoration:none;color:#3c434a;font-weight:600;font-size:12px}
-		.bg-c .bg-seg a.is-on{background:var(--bg-red);color:#fff}
-		.bg-c .bg-seg-l{font-size:11.5px;font-weight:600;color:#50575e;margin-left:6px}
-		.bg-c table.bg-kv th{width:220px;text-transform:none;letter-spacing:0;font-size:12.5px;background:transparent;color:#50575e}
-		.bg-c .bg-list{overflow:hidden}
-		.bg-c .bg-list__head{padding:12px 18px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--bg-muted);border-bottom:1px solid #f1ede5;font-weight:600}
-		.bg-c .bg-ord{display:grid;grid-template-columns:52px minmax(140px,1.2fr) minmax(180px,2fr) 128px 84px minmax(140px,1fr) 118px 100px;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid #f3efe8;border-left:4px solid var(--bg-yellow);text-decoration:none;color:#1d2327}
-		.bg-c .bg-ord:last-child{border-bottom:0}
-		.bg-c .bg-ord:hover{background:#FCFAF5}
-		.bg-c .bg-ord.st-completed{border-left-color:#2e7d32}
-		.bg-c .bg-ord.st-on-hold,.bg-c .bg-ord.st-pending{border-left-color:var(--bg-red)}
-		.bg-c .bg-ord.st-cancelled,.bg-c .bg-ord.st-refunded,.bg-c .bg-ord.st-failed{border-left-color:#a7aaad;opacity:.65}
-		.bg-c .bg-ord__no{font-weight:800;background:var(--bg-cream);border-radius:10px;text-align:center;padding:7px 0}
-		.bg-c .bg-ord__sum{text-align:right;font-weight:800;white-space:nowrap;font-size:14px}
-		.bg-c .bg-pill{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:#F1EFEA;color:#3c434a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-		.bg-c .bg-pill.ok{background:#E7F4EA;color:#1e6b2a}.bg-c .bg-pill.warn{background:#FFF3D1;color:#7a5a00}.bg-c .bg-pill.bad{background:#FBE7EA;color:#8a0019}
-		.bg-c .bg-muted{color:var(--bg-muted)}
-		.bg-c .bg-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:0 0 16px}
-		.bg-c .bg-tile{padding:16px 18px}
-		.bg-c .bg-tile small{display:block;color:var(--bg-muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
-		.bg-c .bg-tile b{display:block;font-size:24px;margin-top:6px;font-weight:800;letter-spacing:-.01em}
-		.bg-c .bg-grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}
-		.bg-c .bg-grid2.even{grid-template-columns:1fr 1fr}
-		.bg-c .bg-grid-side{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
-		@media (max-width:1100px){.bg-c .bg-grid2,.bg-c .bg-grid2.even,.bg-c .bg-grid-side{grid-template-columns:1fr}.bg-c .bg-ord{grid-template-columns:48px 1fr 1fr;row-gap:4px}.bg-c .bg-ord>*:nth-child(n+4){font-size:12px}}
-		.bg-c table.bg-t{width:100%;border-collapse:collapse;background:#fff}
-		.bg-c table.bg-t th,.bg-c table.bg-t td{padding:9px 12px;border-bottom:1px solid #f3efe8;text-align:left;vertical-align:middle}
-		.bg-c table.bg-t tr:last-child td{border-bottom:0}
-		.bg-c table.bg-t th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--bg-muted);font-weight:600;background:#FBFAF7}
-		.bg-c table.bg-t td.num,.bg-c table.bg-t th.num{text-align:right;white-space:nowrap}
-		.bg-c table.bg-t tfoot td{font-weight:800;background:#FBFAF7;border-top:1px solid var(--bg-line)}
-		.bg-c table.bg-t tr.bg-cat td{background:var(--bg-black);color:#F5F0E6;font-weight:700}
-		.bg-c table.bg-t tr.is-off td{opacity:.55}
-		.bg-c .bg-panel>table.bg-t{margin:0 -20px -18px;width:calc(100% + 40px)}
-		.bg-c .bg-panel>table.bg-t th:first-child,.bg-c .bg-panel>table.bg-t td:first-child{padding-left:20px}
-		.bg-c .bg-panel>table.bg-t th:last-child,.bg-c .bg-panel>table.bg-t td:last-child{padding-right:20px}
-		.bg-c .bg-panel__head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
-		.bg-c .bg-panel__head h2{margin:0}
-		/* oszlopdiagram */
-		.bg-c .bg-vchart{display:flex;gap:10px;height:220px;padding:6px 0 0}
-		.bg-c .bg-vchart__axis{display:flex;flex-direction:column;justify-content:space-between;font-size:10px;color:var(--bg-muted);text-align:right;padding-bottom:22px;min-width:38px}
-		.bg-c .bg-vchart__plot{flex:1;display:flex;align-items:flex-end;gap:4px;border-left:1px solid var(--bg-line);border-bottom:1px solid var(--bg-line);position:relative;background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#f3efe8 calc(25% - 1px),#f3efe8 25%)}
-		.bg-c .bg-vchart__col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;position:relative}
-		.bg-c .bg-vchart__bar{width:min(46px,80%);background:var(--bg-yellow);border-radius:6px 6px 0 0;min-height:2px;transition:background .15s}
-		.bg-c .bg-vchart__col:hover .bg-vchart__bar,.bg-c .bg-vchart__col.is-on .bg-vchart__bar{background:var(--bg-red)}
-		.bg-c .bg-vchart__lbl{position:absolute;bottom:-20px;font-size:10px;color:var(--bg-muted);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-		.bg-c .bg-vchart a.bg-vchart__col{text-decoration:none}
-		/* vízszintes oszlopok */
-		.bg-c .bg-hrow{display:grid;grid-template-columns:minmax(120px,220px) 1fr 110px;gap:10px;align-items:center;margin:0 0 8px;font-size:12.5px}
-		.bg-c .bg-hrow span:first-child{text-align:right;color:#3c434a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-		.bg-c .bg-hrow i{display:block;height:16px;background:var(--bg-red);border-radius:0 6px 6px 0;min-width:2px}
-		.bg-c .bg-hrow b{text-align:right;white-space:nowrap}
-		.bg-c .bg-hbar{height:8px;background:var(--bg-cream);border-radius:4px;overflow:hidden;margin-top:5px}
-		.bg-c .bg-hbar i{display:block;height:100%;background:var(--bg-yellow)}
-		/* hőtérkép */
-		.bg-c .bg-heat{overflow-x:auto}
-		.bg-c .bg-heat table{border-collapse:separate;border-spacing:3px;width:100%}
-		.bg-c .bg-heat th{font-size:10.5px;color:var(--bg-muted);font-weight:600;padding:4px 6px;white-space:nowrap}
-		.bg-c .bg-heat th.row{text-align:left;color:#1d2327;font-size:12px;max-width:220px;overflow:hidden;text-overflow:ellipsis}
-		.bg-c .bg-heat td{height:30px;min-width:36px;border-radius:6px;background:#F4F3F0;text-align:center;font-size:11px;font-weight:700;color:#1d2327}
-		.bg-c .bg-heat td.sum,.bg-c .bg-heat th.sum{background:transparent;text-align:right;font-weight:800}
-		.bg-c .bg-heat-legend{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:var(--bg-muted)}
-		.bg-c .bg-heat-legend i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#F4F3F0,#FBE3A0,#E3AF00,#D4002B)}
-		.bg-c .bg-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-		.bg-c .bg-cat-card{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
-		.bg-c .bg-cat-card h3{margin:0;font-size:15px}
-		.bg-c .bg-cat-card h3 a{color:#1d2327;text-decoration:none}
-		.bg-c .bg-pager{display:flex;gap:8px;align-items:center;justify-content:center;margin:16px 0}
-		.bg-c input.bg-num{width:92px;text-align:right}
-		.bg-c .bg-msg{background:#E7F4EA;border-radius:12px;padding:10px 14px;margin:0 0 14px;color:#1e6b2a;font-weight:600}
-		.bg-c .bg-note{background:#FFF6DD;border-radius:12px;padding:10px 14px;margin:0 0 14px;color:#5c4400}
-		.bg-c .bg-empty{padding:28px;text-align:center;color:var(--bg-muted)}
-		.bg-c .bg-hero{border-radius:20px;padding:24px 28px;background:linear-gradient(115deg,var(--bg-black) 0%,#3a2f12 60%,var(--bg-yellow) 140%);color:#fff;margin:0 0 18px}
-		.bg-c .bg-hero h1{color:#fff}
-		.bg-c .bg-hero .bg-lead{color:#e9e2d0}
-		/* a régi (Mai nap, Járatlista) nézetek a saját sávval is rendben legyenek */
-		body.bg-own .wrap.bg-adm{max-width:1180px;margin:28px auto 0;padding:0 28px}
-	</style>
-	<?php
-} );
+	$file = BG_CORE_DIR . '/assets/admin.css';
+	wp_enqueue_style( 'bg-admin', BG_CORE_URL . 'assets/admin.css', array(), BG_CORE_VERSION . '.' . ( file_exists( $file ) ? filemtime( $file ) : 0 ) );
+}, 999 );
 
 add_action( 'in_admin_header', function () {
 	if ( ! bg_con_enabled() ) {
 		return;
 	}
 	$user = wp_get_current_user();
+	$ico  = array(
+		'menu' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>',
+		'shop' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M3 9h18M3 9v11h18V9M9 20v-6h6v6"/></svg>',
+		'user' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+		'out'  => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></svg>',
+	);
+	echo '<header class="bg-top">';
+	echo '<button type="button" class="bg-top__toggle" aria-label="Menü ki/be" onclick="bgSideToggle()">' . $ico['menu'] . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '<a class="bg-top__brand" href="' . esc_url( admin_url( 'admin.php?page=bg-today' ) ) . '"><span class="bg-top__mark">BG</span>BIO-GOODS <b>Admin</b></a>';
+	echo '<nav class="bg-top__right">';
+	echo '<a href="' . esc_url( home_url( '/' ) ) . '" target="_blank" rel="noopener">' . $ico['shop'] . '<span class="bg-top__txt">Webshop</span></a>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '<a href="' . esc_url( admin_url( 'profile.php' ) ) . '">' . $ico['user'] . '<span class="bg-top__txt">' . esc_html( $user->display_name ) . '</span></a>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '<a href="' . esc_url( wp_logout_url( home_url( '/' ) ) ) . '" title="Kijelentkezés">' . $ico['out'] . '<span class="bg-top__txt">Kilépés</span></a>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '</nav></header>';
+	echo '<script>function bgSideToggle(){var b=document.body;if(window.innerWidth<=782){b.classList.toggle("bg-side-open");return;}var c=b.classList.toggle("bg-side-closed");try{localStorage.setItem("bgSideClosed",c?"1":"0")}catch(e){}}try{if(localStorage.getItem("bgSideClosed")==="1"&&window.innerWidth>782){document.body.classList.add("bg-side-closed")}}catch(e){}</script>';
 	echo '<aside class="bg-side" aria-label="Bio-Goods Admin menü">';
 	echo '<a class="bg-side__brand" href="' . esc_url( admin_url( 'admin.php?page=bg-today' ) ) . '"><span class="bg-side__logo">BG</span><span><b>Bio-Goods Mangalica</b><small>' . esc_html( $user->display_name ) . '</small></span></a>';
 	echo '<nav class="bg-side__nav">';
@@ -431,7 +289,7 @@ add_action( 'in_admin_header', function () {
 	if ( current_user_can( 'manage_options' ) ) {
 		echo '<a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=bg_con_toggle' ), 'bg_con_toggle' ) ) . '">Klasszikus menü</a>';
 	}
-	echo '</div></aside><button type="button" class="bg-side-toggle" onclick="document.body.classList.toggle(\'bg-side-open\')">☰ Menü</button>';
+	echo '</div></aside>';
 } );
 
 /* Bejelentkezés után az adminisztrátor is a Vezérlőpultra (Mai nap) érkezzen; a WP vezérlőpult a ?bg=wp címen marad elérhető. */
