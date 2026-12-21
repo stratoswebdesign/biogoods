@@ -305,3 +305,12 @@ function bg_staff_low_stock( $limit = 8 ) {
 	} );
 	return array_slice( $low, 0, $limit );
 }
+
+/*
+ * A munkatársak (és az adminisztrátorok) próbarendelése ne írja át a saját felhasználói adataikat:
+ * a WooCommerce a pénztárnál a számlázási névvel tölti ki az üres kereszt- és vezetéknevet,
+ * így lett egy teszt után a Vezérlőpulton „Szia, SimplePay!”.
+ */
+add_filter( 'woocommerce_checkout_update_customer_data', function ( $update ) {
+	return current_user_can( 'edit_shop_orders' ) ? false : $update;
+} );
