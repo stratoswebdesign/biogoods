@@ -578,31 +578,32 @@ function bg_con_fresh() {
 	if ( ! current_user_can( 'edit_shop_orders' ) ) {
 		wp_die( 'Nincs jogosultság.' );
 	}
-	$today  = BG_Delivery::now()->format( 'Y-m-d' );
-	$orders = bg_con_orders_between( $today, $today, 'created', array( 'pending', 'processing', 'on-hold', 'completed', 'cancelled', 'failed', 'refunded' ) );
+	// Friss rendelések = a még fel nem dolgozott rendelések (Feldolgozás alatt, Függőben), a beérkezés napjától függetlenül.
+	$orders = wc_get_orders( array( 'limit' => 500, 'status' => array( 'processing', 'on-hold' ), 'type' => 'shop_order', 'orderby' => 'date', 'order' => 'DESC', 'return' => 'objects' ) );
 	$q      = bg_req( 'q' );
 	$list   = array_values( array_filter( $orders, function ( $o ) use ( $q ) {
 		return bg_con_match( $o, $q );
 	} ) );
-	$valid  = array_filter( $orders, function ( $o ) {
-		return in_array( $o->get_status(), array( 'processing', 'on-hold', 'completed' ), true );
-	} );
+	$today  = BG_Delivery::now()->format( 'Y-m-d' );
 	$sum    = array_sum( array_map( function ( $o ) {
 		return (float) $o->get_total();
-	}, $valid ) );
-	$new    = count( array_filter( $orders, function ( $o ) {
-		return 'processing' === $o->get_status();
+	}, $orders ) );
+	$new    = count( array_filter( $orders, function ( $o ) use ( $today ) {
+		return $o->get_date_created() && wp_date( 'Y-m-d', $o->get_date_created()->getTimestamp() ) === $today;
+	} ) );
+	$hold   = count( array_filter( $orders, function ( $o ) {
+		return 'on-hold' === $o->get_status();
 	} ) );
 
-	bg_con_head( 'Friss rendelések', 'A mai rendelések, ahogy beérkeznek. Az oldal percenként frissül.', '<a class="button" href="' . esc_url( admin_url( 'admin.php?page=bg-orders' ) ) . '">Összes rendelés</a>' );
-	echo '<div class="bg-tiles"><div class="bg-tile"><small>Mai rendelés</small><b>' . count( $valid ) . '</b></div><div class="bg-tile"><small>Feldolgozásra vár</small><b>' . (int) $new . '</b></div><div class="bg-tile"><small>Mai forgalom</small><b>' . esc_html( BG_Delivery::ft( $sum ) ) . '</b></div><div class="bg-tile"><small>Átlagos kosár</small><b>' . esc_html( BG_Delivery::ft( $valid ? $sum / count( $valid ) : 0 ) ) . '</b></div></div>';
+	bg_con_head( 'Friss rendelések', 'A még fel nem dolgozott rendelések (Feldolgozás alatt és Függőben), a legújabb elöl. Teljesítésre vagy lemondásra eltűnnek innen. Az oldal percenként frissül.', '<a class="button" href="' . esc_url( admin_url( 'admin.php?page=bg-orders' ) ) . '">Összes rendelés</a>' );
+	echo '<div class="bg-tiles"><div class="bg-tile"><small>Feldolgozatlan</small><b>' . count( $orders ) . '</b></div><div class="bg-tile"><small>Ebből ma érkezett</small><b>' . (int) $new . '</b></div><div class="bg-tile"><small>Függőben</small><b>' . (int) $hold . '</b></div><div class="bg-tile"><small>Feldolgozatlan érték</small><b>' . esc_html( BG_Delivery::ft( $sum ) ) . '</b></div></div>';
 	echo '<form method="get" class="bg-panel bg-filter bg-row"><input type="hidden" name="page" value="bg-fresh"><label style="flex:1">Keresés<input type="search" name="q" value="' . esc_attr( $q ) . '" placeholder="Név, telefonszám, település, rendelésszám, kupon…" style="width:100%"></label><button class="button button-primary">Keresés</button></form>';
-	echo '<div class="bg-list"><div class="bg-list__head">Ma beérkezett · ' . count( $list ) . '</div>';
+	echo '<div class="bg-list"><div class="bg-list__head">Feldolgozatlan rendelések · ' . count( $list ) . '</div>';
 	if ( ! $list ) {
-		echo '<p style="padding:16px" class="bg-muted">Ma még nincs rendelés' . ( $q ? ' ezzel a kereséssel' : '' ) . '.</p>';
+		echo '<p style="padding:16px" class="bg-muted">' . ( $q ? 'Nincs találat ezzel a kereséssel.' : 'Nincs feldolgozatlan rendelés.' ) . '</p>';
 	}
 	foreach ( $list as $o ) {
-		bg_con_order_row( $o );
+		bg_con_order_row( $o, 'm.d. H:i' );
 	}
 	echo '</div></div><script>setTimeout(function(){if(!document.querySelector("input:focus"))location.reload()},60000);</script>';
 }
@@ -1145,7 +1146,7 @@ function bg_con_help() {
 	echo '<p><a class="button button-primary" href="https://stratosweb.hu" target="_blank" rel="noopener">stratosweb.hu</a></p></section>';
 	echo '<section class="bg-panel"><h2 style="margin-top:0">Gyors útmutató</h2><ul style="list-style:disc;padding-left:18px">';
 	echo '<li><strong>Mai nap</strong>: belépés után itt látod, mi vár feldolgozásra, és mi megy a következő járattal.</li>';
-	echo '<li><strong>Friss rendelések</strong>: a ma beérkezett rendelések, percenként frissül.</li>';
+	echo '<li><strong>Friss rendelések</strong>: a még fel nem dolgozott rendelések, percenként frissül.</li>';
 	echo '<li><strong>Járatlista / Komissiózó lista</strong>: a kiszállítási nap rendelései településenként és termékenként, nyomtatható.</li>';
 	echo '<li><strong>Eladható mennyiség</strong>: készlet, ár, akció, aktív és kiemelt egy táblában.</li>';
 	echo '<li><strong>Statisztikák</strong>: bevétel, top termékek, régiók, fizetési módok.</li>';
