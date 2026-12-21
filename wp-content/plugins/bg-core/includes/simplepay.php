@@ -397,6 +397,15 @@ add_action( 'woocommerce_before_thankyou', function ( $order_id ) {
 	echo '</div>';
 } );
 
+/* Sikeres visszatérés után, amíg a visszaigazolás (IPN) úton van, a rendelés még „Fizetés függőben”:
+   ilyenkor ne jelenjen meg a Fizetés és a Mégsem gomb, nehogy a vásárló kétszer fizessen vagy lemondja. */
+add_filter( 'woocommerce_my_account_my_orders_actions', function ( $actions, $order ) {
+	if ( 'bg_simplepay' === $order->get_payment_method() && $order->has_status( 'pending' ) && 0 === strpos( (string) $order->get_meta( '_bg_sp_back' ), 'SUCCESS' ) ) {
+		unset( $actions['pay'], $actions['cancel'] );
+	}
+	return $actions;
+}, 20, 2 );
+
 /* ---------------- IPN ---------------- */
 
 add_action( 'woocommerce_api_bg_simplepay_ipn', function () {
