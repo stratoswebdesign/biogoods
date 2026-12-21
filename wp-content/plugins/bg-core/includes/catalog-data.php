@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const BG_CATALOG_CACHE = 'bg_catalog_v1';
+const BG_CATALOG_CACHE = 'bg_catalog_v2';
 
 function bg_catalog_products() {
 	$cached = get_transient( BG_CATALOG_CACHE );
@@ -55,6 +55,9 @@ function bg_catalog_products() {
 				$item[ $k ] = $v;
 			}
 		}
+		if ( function_exists( 'bg_cw_enabled' ) && bg_cw_enabled( $id ) ) {
+			$item['w'] = BG_CW_MIN; // Szabad mennyiség: a legkisebb rendelhető gramm.
+		}
 		if ( get_post_meta( $id, '_bg_giftcard', true ) ) {
 			$item['giftcard'] = true;
 		}
@@ -80,7 +83,7 @@ function bg_catalog_adatlap() {
 
 function bg_catalog_flush() {
 	delete_transient( BG_CATALOG_CACHE );
-	delete_transient( 'bg_catalog_hash' );
+	delete_transient( 'bg_catalog_hash_v2' );
 }
 add_action( 'save_post_product', 'bg_catalog_flush' );
 add_action( 'woocommerce_update_product', 'bg_catalog_flush' );
@@ -101,10 +104,10 @@ function bg_catalog_script_body() {
 }
 
 function bg_catalog_script_url() {
-	$hash = get_transient( 'bg_catalog_hash' );
+	$hash = get_transient( 'bg_catalog_hash_v2' );
 	if ( ! $hash ) {
 		$hash = substr( md5( bg_catalog_script_body() ), 0, 12 );
-		set_transient( 'bg_catalog_hash', $hash, DAY_IN_SECONDS );
+		set_transient( 'bg_catalog_hash_v2', $hash, DAY_IN_SECONDS );
 	}
 	return add_query_arg( 'bg_catalog', $hash, home_url( '/' ) );
 }
@@ -128,11 +131,11 @@ add_action( 'init', function () {
 
 /* Tartalomváltozáskor új hash (új URL), így a régi gyorsítótár nem számít. */
 add_action( 'update_option_bg_towns', function () {
-	delete_transient( 'bg_catalog_hash' );
+	delete_transient( 'bg_catalog_hash_v2' );
 } );
 add_action( 'add_option_bg_towns', function () {
-	delete_transient( 'bg_catalog_hash' );
+	delete_transient( 'bg_catalog_hash_v2' );
 } );
 add_action( 'delete_option_bg_towns', function () {
-	delete_transient( 'bg_catalog_hash' );
+	delete_transient( 'bg_catalog_hash_v2' );
 } );

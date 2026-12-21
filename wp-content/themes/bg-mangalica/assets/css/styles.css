@@ -239,6 +239,9 @@ fieldset { min-width: 0; }
 .qty { display: inline-flex; align-items: center; height: 56px; border-radius: 28px; border: 1.5px solid var(--line-2); background: var(--paper); }
 .qty button { width: 50px; height: 52px; border: 0; background: none; font-size: 22px; cursor: pointer; color: var(--ink); }
 .qty input { width: 44px; border: 0; background: none; text-align: center; font-weight: 700; font-size: 18px; }
+.qty-w input { width: 56px; text-align: right; padding-right: 2px; }
+.qty-w.sm input { width: 42px; font-size: 15px; }
+.qty-w .u { font-size: 13px; font-weight: 600; color: var(--muted); margin-right: 6px; }
 .qty.sm { height: 44px; }
 .qty.sm button { width: 40px; height: 40px; font-size: 18px; }
 .qty.sm input { width: 30px; font-size: 15px; }

@@ -59,6 +59,16 @@ function bg_ajax_sync_cart() {
 			$opt         = isset( $item['opt'] ) ? (string) $item['opt'] : '';
 			$data['bg_opt'] = in_array( $opt, $opts, true ) ? $opt : $opts[0];
 		}
+		// Szabad mennyiség (dkg): 1 tétel a kért grammal, az árat a custom-weight.php számolja.
+		if ( function_exists( 'bg_cw_enabled' ) && bg_cw_enabled( $prod->get_id() ) && ! empty( $item['g'] ) ) {
+			$g = bg_cw_sanitize( $item['g'] );
+			if ( ! $g ) {
+				$skipped[] = $slug;
+				continue;
+			}
+			$data['bg_g'] = $g;
+			$qty          = 1;
+		}
 		WC()->cart->add_to_cart( $prod->get_id(), $qty, 0, array(), $data );
 	}
 

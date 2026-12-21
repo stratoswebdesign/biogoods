@@ -106,7 +106,8 @@ function bg_items_text( WC_Order $o, $sep = '; ' ) {
 	$out = array();
 	foreach ( $o->get_items() as $item ) {
 		$opt   = $item->get_meta( 'Kivitel' );
-		$out[] = $item->get_quantity() . ' × ' . $item->get_name() . ( $opt ? ' (' . $opt . ')' : '' );
+		$g     = (int) $item->get_meta( '_bg_g' );
+		$out[] = ( $g && function_exists( 'bg_cw_label' ) ? bg_cw_label( $g ) : $item->get_quantity() . ' ×' ) . ' ' . $item->get_name() . ( $opt ? ' (' . $opt . ')' : '' );
 	}
 	return implode( $sep, $out );
 }
@@ -329,12 +330,13 @@ function bg_view_pick() {
 			$cat  = $cats ? $cats[0]->slug : 'egyeb';
 			$cat_name[ $cat ] = $cats ? $cats[0]->name : 'Egyéb';
 			$opt  = (string) $item->get_meta( 'Kivitel' );
-			$key  = $pid . '|' . $opt;
+			$g    = (int) $item->get_meta( '_bg_g' );
+			$key  = $pid . '|' . $opt . '|' . $g;
 			if ( ! isset( $groups[ $cat ][ $key ] ) ) {
 				$groups[ $cat ][ $key ] = array(
 					'name'   => $item->get_name(),
 					'opt'    => $opt,
-					'pack'   => $pid ? (string) get_post_meta( $pid, '_bg_pack', true ) : '',
+					'pack'   => $g && function_exists( 'bg_cw_label' ) ? bg_cw_label( $g ) . ' (kért)' : ( $pid ? (string) get_post_meta( $pid, '_bg_pack', true ) : '' ),
 					'qty'    => 0,
 					'orders' => array(),
 				);

@@ -88,7 +88,7 @@ function bg_weights_box( $post_or_order ) {
 		$weight = $item->get_meta( '_bg_weight_g' );
 		echo '<tr><td>' . esc_html( $item->get_name() ) . ( $item->get_meta( 'Kivitel' ) ? '<br><span class="description">' . esc_html( $item->get_meta( 'Kivitel' ) ) . '</span>' : '' ) . '</td>';
 		echo '<td>' . (int) $item->get_quantity() . '</td>';
-		echo '<td>' . esc_html( (string) get_post_meta( $pid, '_bg_pack', true ) ) . '</td>';
+		echo '<td>' . esc_html( $item->get_meta( '_bg_g' ) && function_exists( 'bg_cw_label' ) ? bg_cw_label( $item->get_meta( '_bg_g' ) ) . ' (kért)' : (string) get_post_meta( $pid, '_bg_pack', true ) ) . '</td>';
 		echo '<td>' . esc_html( BG_Delivery::ft( $unit ) ) . '/kg</td>';
 		echo '<td>' . esc_html( BG_Delivery::ft( $orig ) ) . '</td>';
 		echo '<td><input type="number" min="0" step="1" name="bg_weight[' . (int) $item_id . ']" value="' . esc_attr( $weight ) . '" style="width:110px" placeholder="pl. 1320"></td>';
