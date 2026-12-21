@@ -119,6 +119,68 @@ function bg_legacy_town( $region ) {
 }
 
 /**
+ * Fizetési mód: a OneMin „fizetés a futárnál” a webshop utánvétje (`cod`), hogy a járatlista a beszedendő
+ * összeget mutassa; a többi (SimplePay, SZÉP online) már ki van fizetve, ezek `onemin_*` kódot kapnak, így a
+ * webshop SimplePay-folyamata (terhelés, feloldás) nem nyúl hozzájuk.
+ */
+function bg_legacy_set_payment( WC_Order $o, $pm ) {
+	$titles = bg_legacy_payment_titles();
+	$o->set_payment_method( 'cash_on_delivery' === $pm ? 'cod' : 'onemin_' . sanitize_key( $pm ) );
+	$o->set_payment_method_title( $titles[ $pm ] ?? ( $pm . ' · 1Min' ) );
+}
+
+/**
+ * Cél-állapot: sztornó → Lemondva; ha a kiszállítási nap még előttünk van (a küldő `open`-nek jelöli) →
+ * Feldolgozás alatt, hogy a Friss rendelésekben, a járat- és komissiózó listán ott legyen; egyébként Teljesítve.
+ */
+function bg_legacy_target_status( array $r ) {
+	if ( ! empty( $r['storno'] ) ) {
+		return 'cancelled';
+	}
+	return ! empty( $r['open'] ) ? 'processing' : 'completed';
+}
+
+/**
+ * Már importált rendelés frissítése a OneMin aktuális állapota szerint (utolsó szinkron): kiszállítási nap,
+ * fizetési mód, állapot (sztornó, nyitott). Állapotváltás csak felfelé „nyitott → lezárt” irányba vagy a
+ * import által beállított állapotról történik; ha a webshopban már kézzel lezárták (Teljesítve), nem nyitja vissza.
+ */
+function bg_legacy_update( WC_Order $o, array $r ) {
+	$changed = false;
+	if ( ! empty( $r['day'] ) && $o->get_meta( '_bg_day' ) !== $r['day'] && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $r['day'] ) ) {
+		$o->update_meta_data( '_bg_day', $r['day'] );
+		$changed = true;
+	}
+	if ( 'cash_on_delivery' === ( $r['pm'] ?? '' ) && 'cod' !== $o->get_payment_method() ) {
+		bg_legacy_set_payment( $o, 'cash_on_delivery' );
+		$changed = true;
+	}
+	$target = bg_legacy_target_status( $r );
+	$cur    = $o->get_status();
+	$manual = 'yes' === $o->get_meta( '_bg_1min_closed' ); // a webshopban lezárva (pl. járatlista „Kiszállítva”)
+	if ( $target !== $cur && ( 'cancelled' === $target || ! $manual ) ) {
+		$o->set_status( $target );
+		if ( 'completed' !== $target ) {
+			$o->set_date_completed( null );
+		}
+		$changed = true;
+	}
+	if ( $changed ) {
+		$o->save();
+		return true;
+	}
+	return false;
+}
+
+/** Ha a webshopban zárják le a régi rendelést, a későbbi szinkron ne nyissa vissza. */
+add_action( 'woocommerce_order_status_changed', function ( $id, $from, $to, $order ) {
+	if ( bg_legacy_is( $order ) && in_array( $to, array( 'completed', 'cancelled', 'refunded' ), true ) && ! did_action( 'wp_ajax_bg_legacy_import' ) ) {
+		$order->update_meta_data( '_bg_1min_closed', 'yes' );
+		$order->save_meta_data();
+	}
+}, 10, 4 );
+
+/**
  * Egy OneMin rendelés létrehozása. A bemenet a OneMin lapon összeállított tömör rekord (lásd a böngészős
  * küldő szkriptet): id, counter, created, updated, status, storno, pm, platform, first, last, email, phone,
  * city, street, premise, building, floor, door, notes, message, coupon, total, products, delivery, items[].
@@ -161,10 +223,7 @@ function bg_legacy_create( array $r ) {
 		$o->set_customer_id( $user->ID );
 	}
 
-	$titles = bg_legacy_payment_titles();
-	$pm     = (string) ( $r['pm'] ?? '' );
-	$o->set_payment_method( 'onemin_' . sanitize_key( $pm ) );
-	$o->set_payment_method_title( $titles[ $pm ] ?? ( $pm . ' · 1Min' ) );
+	bg_legacy_set_payment( $o, (string) ( $r['pm'] ?? '' ) );
 
 	$subtotal = 0.0;
 	foreach ( (array) ( $r['items'] ?? array() ) as $it ) {
@@ -234,13 +293,17 @@ function bg_legacy_create( array $r ) {
 		$o->set_recorded_coupon_usage_counts( true );
 	}
 
-	$done = ! empty( $r['updated'] ) ? ( new DateTimeImmutable( $r['updated'], $tz ) )->getTimestamp() : null;
-	if ( ! empty( $r['storno'] ) ) {
-		$o->set_status( 'cancelled' );
-	} else {
-		$o->set_status( 'completed' );
+	if ( ! empty( $r['day'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $r['day'] ) ) {
+		$o->update_meta_data( '_bg_day', $r['day'] );
+	}
+	$done   = ! empty( $r['updated'] ) ? ( new DateTimeImmutable( $r['updated'], $tz ) )->getTimestamp() : null;
+	$status = bg_legacy_target_status( $r );
+	$o->set_status( $status );
+	if ( 'completed' === $status ) {
 		$o->set_date_paid( $done );
 		$o->set_date_completed( $done );
+	} elseif ( 'processing' === $status && 'simplepay' === ( $r['pm'] ?? '' ) ) {
+		$o->set_date_paid( ( new DateTimeImmutable( $r['created'], $tz ) )->getTimestamp() );
 	}
 	$o->save();
 	$o->add_order_note( 'A régi OneMin webshopból átvett rendelés (OneMin azonosító: ' . absint( $r['id'] ) . ( ! empty( $r['counter'] ) ? ', napi sorszám: ' . $r['counter'] : '' ) . '). Archív adat: e-mail, fizetés, számlázás és készletmozgás nem történt.' );
@@ -253,16 +316,13 @@ function bg_legacy_create( array $r ) {
  * akasztható. Ezeket a kéréshez tartozó horgokat itt leválasztjuk (csak az import AJAX-kérésében), és levél sem mehet.
  */
 function bg_legacy_mute() {
-	foreach ( array(
-		'woocommerce_new_order',
-		'woocommerce_order_status_changed',
-		'woocommerce_order_status_pending',
-		'woocommerce_order_status_completed',
-		'woocommerce_order_status_cancelled',
-		'woocommerce_order_status_pending_to_completed',
-		'woocommerce_order_status_pending_to_cancelled',
-		'woocommerce_payment_complete',
-	) as $hook ) {
+	global $wp_filter;
+	foreach ( array_keys( (array) $wp_filter ) as $hook ) {
+		if ( 0 === strpos( (string) $hook, 'woocommerce_order_status_' ) ) {
+			remove_all_actions( $hook ); // minden állapotváltás-horog (…_completed, …_pending_to_processing, …_changed stb.)
+		}
+	}
+	foreach ( array( 'woocommerce_new_order', 'woocommerce_payment_complete', 'woocommerce_update_order' ) as $hook ) {
 		remove_all_actions( $hook );
 	}
 	add_filter( 'pre_wp_mail', '__return_false', 1 );
@@ -279,10 +339,19 @@ add_action( 'wp_ajax_bg_legacy_import', function () {
 	wc_set_time_limit( 120 );
 	bg_legacy_mute();
 	$existing = array_flip( bg_legacy_existing( array_column( $rows, 'id' ) ) );
-	$res      = array( 'created' => 0, 'skipped' => 0, 'errors' => array() );
+	$res      = array( 'created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => array() );
 	foreach ( $rows as $r ) {
-		if ( empty( $r['id'] ) || isset( $existing[ (string) absint( $r['id'] ) ] ) ) {
+		if ( empty( $r['id'] ) ) {
 			++$res['skipped'];
+			continue;
+		}
+		if ( isset( $existing[ (string) absint( $r['id'] ) ] ) ) {
+			$found = wc_get_orders( array( 'limit' => 1, 'meta_key' => '_bg_1min_id', 'meta_value' => (string) absint( $r['id'] ), 'type' => 'shop_order', 'status' => array_keys( wc_get_order_statuses() ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+			if ( $found && bg_legacy_update( $found[0], $r ) ) {
+				++$res['updated'];
+			} else {
+				++$res['skipped'];
+			}
 			continue;
 		}
 		try {
@@ -370,8 +439,8 @@ function bg_legacy_page() {
 			var src = e.source, seq = e.data.seq;
 			post('bg_legacy_import', { orders: JSON.stringify(e.data.orders) }).then(function (j) {
 				if (j && j.success) {
-					tot.created += j.data.created; tot.skipped += j.data.skipped; tot.errors += j.data.errors.length;
-					log.textContent = 'létrehozva ' + tot.created + ', már megvolt ' + tot.skipped + ', hiba ' + tot.errors;
+					tot.created += j.data.created; tot.updated = (tot.updated || 0) + (j.data.updated || 0); tot.skipped += j.data.skipped; tot.errors += j.data.errors.length;
+					log.textContent = 'létrehozva ' + tot.created + ', frissítve ' + tot.updated + ', változatlan ' + tot.skipped + ', hiba ' + tot.errors;
 				}
 				src.postMessage({ type: 'bg1min-ack', seq: seq, ok: !!(j && j.success), data: j && j.data }, origin);
 			}).catch(function (err) { src.postMessage({ type: 'bg1min-ack', seq: seq, ok: false, data: String(err) }, origin); });
