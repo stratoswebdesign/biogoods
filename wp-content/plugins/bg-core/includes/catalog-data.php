@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const BG_CATALOG_CACHE = 'bg_catalog_v2';
+const BG_CATALOG_CACHE = 'bg_catalog_v3';
 
 function bg_catalog_products() {
 	$cached = get_transient( BG_CATALOG_CACHE );
@@ -57,6 +57,9 @@ function bg_catalog_products() {
 		}
 		if ( function_exists( 'bg_cw_enabled' ) && bg_cw_enabled( $id ) ) {
 			$item['w'] = BG_CW_MIN; // Szabad mennyiség: a legkisebb rendelhető gramm.
+		}
+		if ( function_exists( 'bg_cw_unit_display' ) && ! empty( $item['unit'] ) && 100 === bg_cw_unit_display( $id ) ) {
+			$item['ud'] = 100; // Egységár Ft/10 dkg-ban.
 		}
 		if ( get_post_meta( $id, '_bg_giftcard', true ) ) {
 			$item['giftcard'] = true;

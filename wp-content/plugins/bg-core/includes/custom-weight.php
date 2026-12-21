@@ -9,14 +9,16 @@
  * Mely termékek: a `_bg_cw` termékmeta dönt (igen/nem); ha nincs megadva, az alapérték igen a
  * kilóáras tőkehúsoknál, felvágottaknál, kolbászoknál, szalámiknál és szalonnáknál, kivéve a
  * darabos/csomagolt termékeket (pár, doboz, csomag, szelet, akció, krém, rilette) és az 1 kg
- * fölötti kiszereléseket. Termékenként a termékszerkesztőben állítható.
+ * fölötti kiszereléseket. Lépésköz 5 dkg. A darabáras tőkehúsok (dagadó, BBQ oldalas, tomahawk,
+ * T-bone, csülök) darabra rendelhetők. Egységár-kijelzés (`_bg_unit_disp`): Ft/kg, a felvágottaknál
+ * és a darálthúsnál Ft/10 dkg. Termékenként a termékszerkesztőben állítható.
  */
 
 defined( 'ABSPATH' ) || exit;
 
 const BG_CW_MIN  = 100;   // 10 dkg
 const BG_CW_MAX  = 10000; // 10 kg
-const BG_CW_STEP = 10;    // 1 dkg
+const BG_CW_STEP = 50;    // 5 dkg (Artúr, 2026-12-21: ötösével állítható)
 
 function bg_cw_enabled( $product_id ) {
 	$product_id = (int) $product_id;
@@ -36,7 +38,7 @@ function bg_cw_enabled( $product_id ) {
 		return false;
 	}
 	$name = get_the_title( $product_id );
-	if ( preg_match( '/pár\b|páros|×|doboz|csomag|szelet|akció|krém|rilette|tömlős|virsli/iu', $name ) ) {
+	if ( preg_match( '/pár\b|páros|×|doboz|csomag|szelet|akció|krém|rilette|tömlős|virsli|dagadó|bbq|tomahawk|t-bone|csülök/iu', $name ) ) {
 		return false;
 	}
 	$g = bg_cw_pack_grams( (string) get_post_meta( $product_id, '_bg_pack', true ) );
@@ -50,6 +52,15 @@ function bg_cw_pack_grams( $pack ) {
 	}
 	$n = (float) str_replace( ',', '.', $m[1] );
 	return (int) round( 'kg' === strtolower( $m[2] ) ? $n * 1000 : $n );
+}
+
+/** Az egységár kijelzése: 100 (Ft/10 dkg) vagy 1000 (Ft/kg). */
+function bg_cw_unit_display( $product_id ) {
+	$v = (string) get_post_meta( $product_id, '_bg_unit_disp', true );
+	if ( in_array( $v, array( '100', '1000' ), true ) ) {
+		return (int) $v;
+	}
+	return has_term( 'felvagottak', 'product_cat', $product_id ) || preg_match( '/darált/iu', get_the_title( $product_id ) ) ? 100 : 1000;
 }
 
 /** A kért mennyiség ellenőrizve (gramm, 1 dkg-ra kerekítve), vagy 0. */
@@ -117,12 +128,24 @@ add_action( 'woocommerce_product_options_pricing', function () {
 		'options'     => array( '' => 'Automatikus (most: ' . ( $def ? 'igen' : 'nem' ) . ')', 'yes' => 'Igen', 'no' => 'Nem' ),
 		'value'       => (string) get_post_meta( $post->ID, '_bg_cw', true ),
 		'desc_tip'    => true,
-		'description' => 'Ha igen, a vásárló dkg-ban írja be, mennyit kér (legalább 10 dkg), az ár a kilóárból számolódik. Kilóár nélkül nem működik.',
+		'description' => 'Ha igen, a vásárló dkg-ban írja be, mennyit kér (legalább 10 dkg, 5 dkg-os lépésekben), az ár a kilóárból számolódik. Kilóár nélkül nem működik.',
+	) );
+	woocommerce_wp_select( array(
+		'id'      => '_bg_unit_disp',
+		'label'   => 'Egységár kijelzése',
+		'options' => array( '' => 'Automatikus (most: ' . ( 100 === bg_cw_unit_display( $post->ID ) ? 'Ft/10 dkg' : 'Ft/kg' ) . ')', '1000' => 'Ft/kg', '100' => 'Ft/10 dkg' ),
+		'value'   => (string) get_post_meta( $post->ID, '_bg_unit_disp', true ),
 	) );
 } );
 add_action( 'woocommerce_admin_process_product_object', function ( $product ) {
 	if ( ! isset( $_POST['_bg_cw'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- a WooCommerce termékmentése ellenőrzi
 		return;
+	}
+	$d = isset( $_POST['_bg_unit_disp'] ) ? sanitize_key( wp_unslash( $_POST['_bg_unit_disp'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	if ( in_array( $d, array( '100', '1000' ), true ) ) {
+		$product->update_meta_data( '_bg_unit_disp', $d );
+	} else {
+		$product->delete_meta_data( '_bg_unit_disp' );
 	}
 	$v = sanitize_key( wp_unslash( $_POST['_bg_cw'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 	if ( in_array( $v, array( 'yes', 'no' ), true ) ) {

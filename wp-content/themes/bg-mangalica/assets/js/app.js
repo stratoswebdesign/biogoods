@@ -89,12 +89,12 @@
     if (!m) return null;
     return m[2] === 'kg' ? parseFloat(m[1]) * 1000 : parseFloat(m[1]);
   };
-  const unitText = (p) => (p.unit ? num(p.unit) + ' Ft/kg' : '');
+  const unitText = (p) => (p.unit ? (p.ud === 100 ? num(Math.round(p.unit / 10)) + '\u00a0Ft/10\u00a0dkg' : num(p.unit) + '\u00a0Ft/kg') : '');
   const metaText = (p) => [p.pack, unitText(p)].filter(Boolean).join(' · ');
   /* Szabad mennyiség (dkg): a kilóáras, „w” jelölésű termékeknél a vásárló beírja, mennyit kér. */
   const isW = (p) => !!(p && p.w && p.unit);
-  const W_STEP = 50; // a +/− gomb lépése: 5 dkg
-  const gClamp = (p, g) => Math.max(p.w || 100, Math.min(10000, Math.round((+g || 0) / 10) * 10));
+  const W_STEP = 50; // 5 dkg-os lépések (a beírt érték is 5 dkg-ra kerekedik)
+  const gClamp = (p, g) => Math.max(p.w || 100, Math.min(10000, Math.round((+g || 0) / W_STEP) * W_STEP));
   const defG = (p) => gClamp(p, grams(p) || 500);
   const gLabel = (g) => (g >= 1000 ? String(+(g / 1000).toFixed(2)).replace('.', ',') + ' kg' : String(+(g / 10).toFixed(1)).replace('.', ',') + ' dkg');
   const wPrice = (p, g) => Math.round(p.unit * g / 1000);
@@ -1019,12 +1019,12 @@
       '<div class="info"><p class="kicker" style="margin:0">' + esc([c.name].concat(occNames).join(' · ')) + '</p>' +
       '<h1>' + esc(p.name) + '</h1>' +
       (isW(p)
-        ? '<div class="pricebox"><span class="price">' + num(p.unit) + '\u00a0Ft/kg</span><span class="muted">' + esc(gLabel(defG(p))) + ': ' + ft(wPrice(p, defG(p))) + ' · bármennyit kérhetsz, dkg-ra pontosan</span></div>'
+        ? '<div class="pricebox"><span class="price">' + esc(unitText(p)) + '</span><span class="muted">' + esc(gLabel(defG(p))) + ': ' + ft(wPrice(p, defG(p))) + ' · annyit kérsz, amennyit szeretnél, 5 dkg-onként</span></div>'
         : '<div class="pricebox"><span class="price">' + ft(p.price) + '</span>' + (p.old ? '<span class="muted" style="text-decoration:line-through">' + ft(p.old) + '</span>' : '') + '<span class="muted">' + esc(metaText(p)) + '</span></div>') +
       (p.desc ? '<p class="lead" style="font-size:17px">' + esc(p.desc) + '</p>' : '') +
       variantHTML + optionsHTML +
       (isW(p)
-        ? '<p style="margin:0;font-weight:700;font-size:15px">Mennyit kérsz? <span class="muted" style="font-weight:400">Írd be dekagrammban (legalább ' + gLabel(p.w || 100) + '), annyit mérünk.</span></p>' +
+        ? '<p style="margin:0;font-weight:700;font-size:15px">Mennyit kérsz? <span class="muted" style="font-weight:400">Írd be dekagrammban (legalább ' + gLabel(p.w || 100) + ', 5 dkg-onként), annyit mérünk.</span></p>' +
           '<div class="row"><div class="qty qty-w" data-local-qty="' + p.id + '"><button type="button" data-w-dec="x" aria-label="5 dkg-mal kevesebb">−</button><label class="sr-only" for="pw">Mennyiség dekagrammban</label><input id="pw" inputmode="decimal" value="' + String(defG(p) / 10).replace('.', ',') + '"><span class="u">dkg</span><button type="button" data-w-inc="x" aria-label="5 dkg-mal több">+</button></div>' +
           '<button type="button" class="btn btn-gold" style="flex:1 1 220px;min-height:56px" data-add="' + p.id + '" data-w-from="#pw"' + (A && A.opciok ? ' data-opt-from="#pdp-opt"' : '') + ' data-open-after id="pdp-add">Kosárba · ' + ft(wPrice(p, defG(p))) + '</button></div>'
         : '<div class="row"><div class="qty" data-local-qty><button type="button" data-qty-dec="x" aria-label="Kevesebb">−</button><label class="sr-only" for="pq">Mennyiség</label><input id="pq" inputmode="numeric" value="1"><button type="button" data-qty-inc="x" aria-label="Több">+</button></div>' +
