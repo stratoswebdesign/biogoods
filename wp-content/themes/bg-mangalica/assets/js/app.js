@@ -99,6 +99,17 @@
   const gLabel = (g) => (g >= 1000 ? String(+(g / 1000).toFixed(2)).replace('.', ',') + ' kg' : String(+(g / 10).toFixed(1)).replace('.', ',') + ' dkg');
   const wPrice = (p, g) => Math.round(p.unit * g / 1000);
   const linePrice = (i) => { const p = P[i.id]; return isW(p) && i.g ? wPrice(p, i.g) : p.price * i.qty; };
+  /* Kötelező választás (OneMin opciócsoport: pl. „Szeletelve kéred?”): választás nélkül nem megy tovább. */
+  const optsOf = (p) => (p && p.opts && p.opts.length ? p.opts : (((BG.adatlap || {})[p && p.id] || {}).opciok || null));
+  const optQ = (p) => (p && p.optq) || 'Hogyan kéred?';
+  const needsOpt = (i) => { const o = optsOf(P[i.id]); return !!(o && !(i.opt && o.includes(i.opt))); };
+  function optPickHTML(i) {
+    const o = optsOf(P[i.id]);
+    if (!o) return '';
+    const miss = needsOpt(i);
+    return '<div class="opt-pick' + (miss ? ' is-missing' : '') + '"><span class="q">' + esc(optQ(P[i.id])) + (miss ? ' <em>Válassz!</em>' : '') + '</span>' +
+      o.map((v) => '<button type="button" class="opt-mini' + (i.opt === v ? ' is-on' : '') + '" data-set-opt="' + esc(i.id) + '" data-opt-val="' + esc(v) + '">' + esc(v) + '</button>').join('') + '</div>';
+  }
   const lineDesc = (i) => { const p = P[i.id]; return (isW(p) && i.g ? gLabel(i.g) + ' · ' + unitText(p) : p.pack) + optText(i); };
 
   /* ================= upsell, keresztajánlás ================= */
@@ -187,7 +198,7 @@
     const w = isW(P[id]);
     if (w) g = gClamp(P[id], g || defG(P[id]) * (qty || 1));
     if (it) { if (w) { it.qty = 1; it.g = gClamp(P[id], (it.g || defG(P[id])) + g); } else it.qty = Math.min(99, it.qty + (qty || 1)); if (opt) it.opt = opt; }
-    else { const o = w ? { id, qty: 1, g } : { id, qty: qty || 1 }; const A = (BG.adatlap || {})[id]; const def = A && A.opciok ? A.opciok[0] : null; if (opt || def) o.opt = opt || def; c.push(o); }
+    else { const o = w ? { id, qty: 1, g } : { id, qty: qty || 1 }; if (opt) o.opt = opt; c.push(o); }
     saveCart(c);
     document.dispatchEvent(new CustomEvent('bg:add', { detail: { id: id, qty: qty || 1 } }));
   }
@@ -396,9 +407,10 @@
     const c = getCart();
     const total = cartTotal(c);
     const info = townInfo(getTown(), total);
-    if (!info) return { total, info: null, missing: null, pct: 0 };
+    const opt = c.some(needsOpt);
+    if (!info) return { total, info: null, missing: null, pct: 0, opt };
     const missing = Math.max(0, info.min - total);
-    return { total, info, missing, pct: Math.min(100, Math.round(total / info.min * 100)) };
+    return { total, info, missing, pct: Math.min(100, Math.round(total / info.min * 100)), opt };
   }
 
   function updateChrome() {
@@ -440,15 +452,16 @@
     const recs = cartComplements(3);
     body.innerHTML = note + minbarHTML() + c.map((i) => {
       const p = P[i.id];
-      return '<div class="mini-item"><img src="' + pimg(p.img) + '" alt=""><div class="n"><strong>' + esc(p.name) + '</strong><br><span class="muted">' + esc(lineDesc(i)) + '</span></div>' +
+      return '<div class="mini-item"><img src="' + pimg(p.img) + '" alt=""><div class="n"><strong>' + esc(p.name) + '</strong><br><span class="muted">' + esc(lineDesc(i)) + '</span>' + optPickHTML(i) + '</div>' +
         '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="price" style="font-size:17px">' + ft(linePrice(i)) + '</span>' +
         qtyHTML(i.id, i.qty, true, i.g) + '</div></div>';
     }).join('') + (recs.length ? '<div class="recs"><p class="h">Illik hozzá</p>' + recs.map(recRow).join('') + '</div>' : '');
     const s = minState();
-    const can = s.info && s.missing === 0;
+    const can = s.info && s.missing === 0 && !s.opt;
     $('#drawer-foot').innerHTML = '<div class="row" style="justify-content:space-between"><span>Részösszeg</span><strong>' + ft(s.total) + '</strong></div>' +
+      (s.opt ? '<p class="opt-err" role="alert">Válaszd ki a jelölt termékeknél, hogyan kéred.</p>' : '') +
       (can ? '<a class="btn btn-gold btn-block" href="' + url('penztar.html') + '">Tovább a pénztárhoz · ' + ft(s.total) + '</a>'
-        : '<button class="btn btn-block" disabled>' + (s.info ? 'Még ' + ft(s.missing) + ' a minimumig' : 'Válassz települést') + '</button>' +
+        : '<button class="btn btn-block" disabled>' + (!s.info ? 'Előbb add meg az irányítószámod' : s.opt ? 'Előbb válaszd ki a kivitelt' : 'Még ' + ft(s.missing) + ' a minimumig') + '</button>' +
           '<a class="btn btn-outline btn-block btn-sm" href="' + url('penztar.html?atvetel=gesztely') + '">Személyes átvétel Gesztelyen (nincs minimum)</a>') +
       '<a class="btn btn-outline btn-block btn-sm" href="' + url('kosar.html') + '">Kosár részletei</a>';
     bindTownChecks(body);
@@ -572,6 +585,18 @@
       const qInput = add.getAttribute('data-qty-from') ? $(add.getAttribute('data-qty-from')) : null;
       const q = qInput ? Math.max(1, parseInt(qInput.value, 10) || 1) : 1;
       const optEl = add.getAttribute('data-opt-from') ? document.querySelector(add.getAttribute('data-opt-from') + ' input:checked') : null;
+      if (optsOf(P[id]) && !optEl) {
+        const box = add.getAttribute('data-opt-from') ? $(add.getAttribute('data-opt-from')) : null;
+        if (box) { // termékoldal: jelezzük, mit kell választani
+          box.classList.add('is-missing');
+          const er = $('.opt-err', box); if (er) er.hidden = false;
+          box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const first = $('input', box); if (first) first.focus({ preventScroll: true });
+        } else { // kártyáról: a termékoldalon lehet választani
+          location.href = url('termek.html?id=' + id);
+        }
+        return;
+      }
       const wInput = add.getAttribute('data-w-from') ? $(add.getAttribute('data-w-from')) : null;
       const g = isW(P[id]) ? (wInput ? gClamp(P[id], parseFloat(String(wInput.value).replace(',', '.')) * 10) : defG(P[id])) : 0;
       addToCart(id, q, optEl ? optEl.value : null, g || undefined);
@@ -583,6 +608,13 @@
       const what = P[id].name + (g ? ' · ' + gLabel(g) : (q > 1 ? ' × ' + q : ''));
       if (add.hasAttribute('data-open-after')) openDrawer(what);
       else toast('Kosárba tettük: ' + what);
+      return;
+    }
+    const so = e.target.closest('[data-set-opt]');
+    if (so) {
+      const c = getCart();
+      c.forEach((i) => { if (i.id === so.getAttribute('data-set-opt')) i.opt = so.getAttribute('data-opt-val'); });
+      saveCart(c);
       return;
     }
     const sw = e.target.closest('[data-swap]');
@@ -640,6 +672,7 @@
     if (e.target.closest('[data-change-town]')) { e.preventDefault(); store.del('bg_town'); document.dispatchEvent(new CustomEvent('bg:town')); return; }
   });
   document.addEventListener('change', (e) => {
+    if (e.target.name === 'pdp-opt') { const b = $('#pdp-opt'); if (b) b.classList.remove('is-missing'); const er = $('#pdp-opt-err'); if (er) er.hidden = true; }
     const inp = e.target.closest('[data-qty-input]');
     if (inp && !inp.closest('[data-local-qty]')) setQty(inp.getAttribute('data-qty-input'), parseInt(inp.value, 10) || 0);
     const wi = e.target.closest('[data-w-input]');
@@ -1009,8 +1042,9 @@
     const related = comps.slice(2).concat(BG.products.filter((x) => x.cat === p.cat && x.id !== p.id && x.id !== p.variant))
       .filter((x, i, a) => a.indexOf(x) === i && !fbt.includes(x)).slice(0, 4);
     const A = (BG.adatlap || {})[p.id];
-    const optionsHTML = A && A.opciok ? '<fieldset id="pdp-opt" style="margin:0;padding:0;border:0"><legend style="padding:0;margin-bottom:8px;font-weight:700;font-size:15px">Hogyan kéred?</legend><div class="opt-chips">' +
-      A.opciok.map((o, ix) => '<label class="opt-chip"><input type="radio" name="pdp-opt" value="' + esc(o) + '"' + (ix === 0 ? ' checked' : '') + '><span>' + esc(o) + '</span></label>').join('') + '</div></fieldset>' : '';
+    const OPTS = optsOf(p);
+    const optionsHTML = OPTS ? '<fieldset id="pdp-opt" style="margin:0;padding:0;border:0"><legend style="padding:0;margin-bottom:8px;font-weight:700;font-size:15px">' + esc(optQ(p)) + ' <span class="muted" style="font-weight:400">(kötelező választani)</span></legend><div class="opt-chips">' +
+      OPTS.map((o) => '<label class="opt-chip"><input type="radio" name="pdp-opt" value="' + esc(o) + '" required><span>' + esc(o) + '</span></label>').join('') + '</div><p class="opt-err" id="pdp-opt-err" role="alert" hidden>Előbb válaszd ki: ' + esc(optQ(p)) + '</p></fieldset>' : '';
     const variantHTML = v ? '<fieldset style="margin:0;padding:0;border:0"><legend style="padding:0;margin-bottom:8px;font-weight:700;font-size:15px">Kivitel</legend><div class="variants">' +
       [p, v].sort((a, b) => a.name.localeCompare(b.name, 'hu')).map((x) => '<a class="variant' + (x.id === p.id ? ' is-active' : '') + '" href="' + url('termek.html?id=' + x.id) + '"' + (x.id === p.id ? ' aria-current="true"' : '') + '><strong>' + (/csont nélkül/i.test(x.name) ? 'Csont nélkül' : 'Csontos') + '</strong><span>' + esc(x.pack) + ' · ' + ft(x.price) + '</span></a>').join('') + '</div></fieldset>' : '';
     root.innerHTML =
@@ -1019,16 +1053,16 @@
       '<div class="info"><p class="kicker" style="margin:0">' + esc([c.name].concat(occNames).join(' · ')) + '</p>' +
       '<h1>' + esc(p.name) + '</h1>' +
       (isW(p)
-        ? '<div class="pricebox"><span class="price">' + esc(unitText(p)) + '</span><span class="muted">' + esc(gLabel(defG(p))) + ': ' + ft(wPrice(p, defG(p))) + ' · annyit kérsz, amennyit szeretnél, 5 dkg-onként</span></div>'
+        ? '<div class="pricebox"><span class="price">' + esc(unitText(p)) + '</span>' + (p.oldunit ? '<span class="muted" style="text-decoration:line-through">' + esc(unitText(Object.assign({}, p, { unit: p.oldunit }))) + '</span>' : '') + '<span class="muted">' + esc(gLabel(defG(p))) + ': ' + ft(wPrice(p, defG(p))) + ' · annyit kérsz, amennyit szeretnél, 5 dkg-onként</span></div>'
         : '<div class="pricebox"><span class="price">' + ft(p.price) + '</span>' + (p.old ? '<span class="muted" style="text-decoration:line-through">' + ft(p.old) + '</span>' : '') + '<span class="muted">' + esc(metaText(p)) + '</span></div>') +
       (p.desc ? '<p class="lead" style="font-size:17px">' + esc(p.desc) + '</p>' : '') +
       variantHTML + optionsHTML +
       (isW(p)
         ? '<p style="margin:0;font-weight:700;font-size:15px">Mennyit kérsz? <span class="muted" style="font-weight:400">Írd be dekagrammban (legalább ' + gLabel(p.w || 100) + ', 5 dkg-onként), annyit mérünk.</span></p>' +
           '<div class="row"><div class="qty qty-w" data-local-qty="' + p.id + '"><button type="button" data-w-dec="x" aria-label="5 dkg-mal kevesebb">−</button><label class="sr-only" for="pw">Mennyiség dekagrammban</label><input id="pw" inputmode="decimal" value="' + String(defG(p) / 10).replace('.', ',') + '"><span class="u">dkg</span><button type="button" data-w-inc="x" aria-label="5 dkg-mal több">+</button></div>' +
-          '<button type="button" class="btn btn-gold" style="flex:1 1 220px;min-height:56px" data-add="' + p.id + '" data-w-from="#pw"' + (A && A.opciok ? ' data-opt-from="#pdp-opt"' : '') + ' data-open-after id="pdp-add">Kosárba · ' + ft(wPrice(p, defG(p))) + '</button></div>'
+          '<button type="button" class="btn btn-gold" style="flex:1 1 220px;min-height:56px" data-add="' + p.id + '" data-w-from="#pw"' + (OPTS ? ' data-opt-from="#pdp-opt"' : '') + ' data-open-after id="pdp-add">Kosárba · ' + ft(wPrice(p, defG(p))) + '</button></div>'
         : '<div class="row"><div class="qty" data-local-qty><button type="button" data-qty-dec="x" aria-label="Kevesebb">−</button><label class="sr-only" for="pq">Mennyiség</label><input id="pq" inputmode="numeric" value="1"><button type="button" data-qty-inc="x" aria-label="Több">+</button></div>' +
-          '<button type="button" class="btn btn-gold" style="flex:1 1 220px;min-height:56px" data-add="' + p.id + '" data-qty-from="#pq"' + (A && A.opciok ? ' data-opt-from="#pdp-opt"' : '') + ' data-open-after id="pdp-add">Kosárba · ' + ft(p.price) + '</button></div>') +
+          '<button type="button" class="btn btn-gold" style="flex:1 1 220px;min-height:56px" data-add="' + p.id + '" data-qty-from="#pq"' + (OPTS ? ' data-opt-from="#pdp-opt"' : '') + ' data-open-after id="pdp-add">Kosárba · ' + ft(p.price) + '</button></div>') +
       upsellBox(p) +
       '<div id="pdp-delivery"></div>' +
       '<ul class="bullets"><li>Saját tenyészet</li><li>MOE eredetigazolás</li><li>GMO-mentes takarmány</li><li>SZÉP-kártyával is fizethető</li></ul></div></div>';
@@ -1110,12 +1144,12 @@
       const need = s.missing || 0;
       const up = need > 0 ? BG.products.filter((p) => !inCart.includes(p.id) && !p.giftcard && p.price >= need && p.price <= need + 3000).sort((a, b) => a.price - b.price).slice(0, 3) : [];
       const cross = cartComplements(6).filter((x) => !up.includes(x)).slice(0, 3);
-      const ok = s.info && s.missing === 0;
+      const ok = s.info && s.missing === 0 && !s.opt;
       const cp = coupon();
       root.innerHTML = '<div class="cart-layout"><div class="main">' + minbarHTML() +
         '<div class="cart-list">' + c.map((i) => {
           const p = P[i.id];
-          return '<div class="cart-item"><img src="' + pimg(p.img) + '" alt=""><div class="name"><a href="' + url('termek.html?id=' + p.id) + '">' + esc(p.name) + '</a><p class="muted" style="font-size:14px;margin-top:2px">' + esc(isW(p) ? lineDesc(i) : metaText(p) + optText(i)) + '</p></div>' +
+          return '<div class="cart-item"><img src="' + pimg(p.img) + '" alt=""><div class="name"><a href="' + url('termek.html?id=' + p.id) + '">' + esc(p.name) + '</a><p class="muted" style="font-size:14px;margin-top:2px">' + esc(isW(p) ? lineDesc(i) : metaText(p) + optText(i)) + '</p>' + optPickHTML(i) + '</div>' +
             qtyHTML(p.id, i.qty, false, i.g) + '<span class="line-total">' + ft(linePrice(i)) + '</span><button type="button" class="icon-btn" data-remove="' + p.id + '" aria-label="Törlés: ' + esc(p.name) + '" style="color:var(--muted)">' + ICON.trash + '</button>' +
             ((() => { const big = biggerPack(p); return big && !inCart.includes(big.id) ? '<div class="line-upsell"><span><strong>Tipp:</strong> ' + esc(big.name) + ' (' + esc(big.pack) + ', ' + ft(big.price) + ') – ' + num(big.unit) + '\u00a0Ft/kg <span class="save">−' + savePct(p, big) + '% / kg</span></span><button type="button" data-swap="' + p.id + '>' + big.id + '">Erre cserélem</button></div>' : ''; })()) + '</div>';
         }).join('') + '</div>' +
@@ -1130,7 +1164,7 @@
         '<form class="field" id="coupon-form">Kupon vagy ajándékkártya<span class="row" style="flex-wrap:nowrap"><input name="code" class="input" style="flex:1;min-width:0;height:46px" placeholder="pl. APP5 vagy BG10-…"' + (cp ? ' value="' + esc(cp.code) + '"' : '') + '><button class="btn btn-outline btn-sm" type="submit">' + (cp ? 'Törlés' : 'Beváltom') + '</button></span></form>' +
         '<div class="line total"><strong>Fizetendő</strong><span class="price">' + ft(pay) + '</span></div>' +
         (ok ? '<a class="btn btn-gold btn-block" href="' + url('penztar.html') + '">Tovább a pénztárhoz</a>'
-          : '<button class="btn btn-block" disabled>' + (s.info ? 'Még ' + ft(s.missing) + ' a minimumig' : 'Előbb válassz települést') + '</button>') +
+          : '<button class="btn btn-block" disabled>' + (!s.info ? 'Előbb add meg az irányítószámod' : s.opt ? 'Előbb válaszd ki a kivitelt' : 'Még ' + ft(s.missing) + ' a minimumig') + '</button>') +
         '<a class="btn btn-outline btn-block" href="' + url('penztar.html?atvetel=gesztely') + '">Személyes átvétellel Gesztelyen</a>' +
         '<p class="muted" style="font-size:13px">Átvételnél nincs minimum. Fizetés: online bankkártya (SimplePay), készpénz a sofőrnél; személyes átvételnél helyben készpénz, bankkártya vagy ajándékkártya.</p></aside></div>';
       bindTownChecks(root);

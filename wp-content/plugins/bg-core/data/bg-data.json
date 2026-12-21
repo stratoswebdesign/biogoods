@@ -1570,7 +1570,11 @@
    "tar": "0–(+5) °C",
    "szav": "60 nap",
    "fagyH": "-18 °C",
-   "fagyI": "6–8 hónap"
+   "fagyI": "6–8 hónap",
+   "opciok": [
+    "Egészben",
+    "Szeletelve"
+   ]
   },
   "fott-fustolt-tarja": {
    "ossz": "Mangalica tarja, ivóvíz, étkezési só, fokhagyma",

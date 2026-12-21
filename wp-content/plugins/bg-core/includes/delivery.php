@@ -12,6 +12,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
+add_action( 'init', function () {
+	if ( '2' !== get_option( 'bg_towns_merged' ) ) {
+		BG_Delivery::merge_new_towns();
+	}
+}, 5 );
+
 final class BG_Delivery {
 
 	/** @var array|null */
@@ -30,8 +36,47 @@ final class BG_Delivery {
 		return self::$data;
 	}
 
+	/** A rendelhető (aktív) települések. A kikapcsolt (`off`) települések csak az adminban látszanak. */
 	public static function towns() {
+		return array_values( array_filter( self::data()['towns'], function ( $t ) {
+			return empty( $t['off'] );
+		} ) );
+	}
+
+	/** Minden település, a kikapcsoltakkal együtt (admin). */
+	public static function all_towns() {
 		return self::data()['towns'];
+	}
+
+	/**
+	 * Egyszeri bővítés: ha a táblát már szerkesztették (bg_towns opció), a csomagban új, kikapcsolt
+	 * települések (pl. Békéscsaba, a OneMin inaktív régiói) és területek bekerülnek, a meglévők változatlanok.
+	 */
+	public static function merge_new_towns() {
+		$opt = get_option( 'bg_towns' );
+		if ( '2' === get_option( 'bg_towns_merged' ) || ! is_array( $opt ) || empty( $opt['towns'] ) ) {
+			update_option( 'bg_towns_merged', '2', false );
+			return;
+		}
+		$pkg   = json_decode( (string) file_get_contents( BG_CORE_DIR . '/data/towns.json' ), true );
+		$have  = wp_list_pluck( $opt['towns'], 'name' );
+		$areas = wp_list_pluck( $opt['areas'], 'id' );
+		foreach ( $pkg['areas'] as $a ) {
+			if ( ! in_array( $a['id'], $areas, true ) ) {
+				$opt['areas'][] = $a;
+			}
+		}
+		foreach ( $pkg['towns'] as $t ) {
+			if ( ! empty( $t['off'] ) && ! in_array( $t['name'], $have, true ) ) {
+				$opt['towns'][] = $t;
+			}
+		}
+		usort( $opt['towns'], function ( $a, $b ) {
+			return strcoll( $a['name'], $b['name'] );
+		} );
+		update_option( 'bg_towns', $opt, false );
+		update_option( 'bg_towns_merged', '2', false );
+		self::$data = null;
 	}
 
 	public static function areas() {

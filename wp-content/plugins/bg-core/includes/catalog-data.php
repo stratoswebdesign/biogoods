@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const BG_CATALOG_CACHE = 'bg_catalog_v3';
+const BG_CATALOG_CACHE = 'bg_catalog_v5';
 
 function bg_catalog_products() {
 	$cached = get_transient( BG_CATALOG_CACHE );
@@ -48,6 +48,13 @@ function bg_catalog_products() {
 		);
 		if ( $p->is_on_sale() && $reg > $price ) {
 			$item['old'] = $reg;
+			if ( ! empty( $item['unit'] ) ) { // Akció idején a kilóár is az akciós árhoz igazodik.
+				$item['oldunit'] = $item['unit'];
+				$item['unit']    = round( $item['unit'] * $price / $reg );
+			}
+			if ( empty( get_post_meta( $id, '_bg_tag', true ) ) ) {
+				$item['tag'] = 'Akció';
+			}
 		}
 		foreach ( array( 'tag', 'ingr', 'allergen', 'variant', 'desc' ) as $k ) {
 			$v = get_post_meta( $id, '_bg_' . $k, true );
@@ -60,6 +67,11 @@ function bg_catalog_products() {
 		}
 		if ( function_exists( 'bg_cw_unit_display' ) && ! empty( $item['unit'] ) && 100 === bg_cw_unit_display( $id ) ) {
 			$item['ud'] = 100; // Egységár Ft/10 dkg-ban.
+		}
+		$opts = function_exists( 'bg_product_options' ) ? bg_product_options( $id ) : array();
+		if ( $opts ) {
+			$item['opts'] = $opts; // Kötelező választás.
+			$item['optq'] = bg_product_options_label( $id );
 		}
 		if ( get_post_meta( $id, '_bg_giftcard', true ) ) {
 			$item['giftcard'] = true;
@@ -102,7 +114,7 @@ function bg_catalog_script_body() {
 	$js .= 'var ok={};P.forEach(function(p){ok[p.id]=1;});B.featured=(B.featured||[]).filter(function(i){return ok[i];});';
 	$js .= '(B.recipes||[]).forEach(function(r){if(r.shop)r.shop=r.shop.filter(function(s){return ok[s[0]];});});})(window.BG,';
 	$js .= wp_json_encode( bg_catalog_products() ) . ',' . wp_json_encode( $adatlap ) . ');';
-	$js .= '(function(B,D){B.cutoffHour=D.cutoffHour;B.areas=D.areas;B.towns=D.towns.map(function(t){t.min=Math.min.apply(null,t.runs.map(function(r){return r.min;}));return t;});})(window.BG,' . wp_json_encode( BG_Delivery::data() ) . ');';
+	$js .= '(function(B,D){B.cutoffHour=D.cutoffHour;B.areas=D.areas;B.towns=D.towns.map(function(t){t.min=Math.min.apply(null,t.runs.map(function(r){return r.min;}));return t;});})(window.BG,' . wp_json_encode( array_merge( BG_Delivery::data(), array( 'towns' => BG_Delivery::towns() ) ) ) . ');';
 	return $js;
 }
 
@@ -142,3 +154,15 @@ add_action( 'add_option_bg_towns', function () {
 add_action( 'delete_option_bg_towns', function () {
 	delete_transient( 'bg_catalog_hash_v2' );
 } );
+
+/**
+ * Az oldal-gyorsítótár ürítése (Kinsta), hogy egy beállítás (pl. új település) azonnal látsszon.
+ * Ha nincs Kinsta MU-bővítmény (helyi gép), nem csinál semmit.
+ */
+function bg_purge_page_cache() {
+	global $kinsta_cache;
+	if ( isset( $kinsta_cache->kinsta_cache_purge ) && method_exists( $kinsta_cache->kinsta_cache_purge, 'purge_complete_caches' ) ) {
+		$kinsta_cache->kinsta_cache_purge->purge_complete_caches();
+	}
+	do_action( 'bg_purge_page_cache' );
+}

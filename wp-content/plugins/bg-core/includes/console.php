@@ -27,6 +27,7 @@ function bg_con_pages() {
 		'bg-products'     => array( 'Termékek', 'edit_products', 'bg_con_products' ),
 		'bg-featured'     => array( 'Kiemelt termékek', 'edit_products', 'bg_con_featured' ),
 		'bg-stock'        => array( 'Eladható mennyiség', 'edit_products', 'bg_con_stock' ),
+		'bg-sales'        => array( 'Akciók', 'edit_products', 'bg_con_sales' ),
 		'bg-stats'        => array( 'Összesítő', 'view_woocommerce_reports', 'bg_st_summary' ),
 		'bg-st-detailed'  => array( 'Részletes bevétel', 'view_woocommerce_reports', 'bg_st_detailed' ),
 		'bg-st-sales'     => array( 'Eladás összesítő', 'view_woocommerce_reports', 'bg_st_sales' ),
@@ -76,6 +77,7 @@ function bg_con_nav() {
 			array( 'Kategóriák', admin_url( 'edit-tags.php?taxonomy=product_cat&post_type=product' ), 'manage_product_terms', 'screen:edit-product_cat' ),
 			array( 'Kiemelt termékek', $a( 'bg-featured' ), 'edit_products', 'page:bg-featured' ),
 			array( 'Eladható mennyiség', $a( 'bg-stock' ), 'edit_products', 'page:bg-stock' ),
+			array( 'Akciók', $a( 'bg-sales' ), 'edit_products', 'page:bg-sales' ),
 		) ),
 		array( 'Statisztikák', 'chart-line', array(
 			array( 'Összesítő', $a( 'bg-stats' ), 'view_woocommerce_reports', 'page:bg-stats' ),
@@ -95,7 +97,7 @@ function bg_con_nav() {
 		array( 'Kiszállítás', 'car', array(
 			array( 'Járatlista', $a( 'bg-route' ), 'edit_shop_orders', 'page:bg-route' ),
 			array( 'Komissiózó lista', $a( 'bg-pick' ), 'edit_shop_orders', 'page:bg-pick' ),
-			array( 'Kiszállítási területek', $a( 'bg-zones' ), 'manage_woocommerce', 'page:bg-zones' ),
+			array( 'Kiszállítási területek', $a( 'bg-zones' ), 'edit_shop_orders', 'page:bg-zones' ),
 		) ),
 		array( 'Bolt adatai', 'store', array(
 			array( 'Általános', $a( 'bg-shop' ), 'edit_shop_orders', 'page:bg-shop' ),
@@ -1267,6 +1269,11 @@ function bg_con_shop() {
 	);
 	$pick = function_exists( 'bg_pickup_info' ) ? bg_pickup_info() : array();
 	bg_con_head( 'Bolt adatai', 'A webshop alapadatai egy helyen. Módosítani a jobb oldali hivatkozásokon lehet.', '', true );
+	$msg = get_transient( 'bg_con_msg_' . get_current_user_id() );
+	delete_transient( 'bg_con_msg_' . get_current_user_id() );
+	if ( $msg ) {
+		echo '<div class="bg-msg">' . esc_html( $msg ) . '</div>';
+	}
 	echo '<section class="bg-panel"><div class="bg-panel__head"><h2>Általános</h2>' . ( $can ? '<a class="button button-small" href="' . esc_url( admin_url( 'admin.php?page=wc-settings' ) ) . '">Szerkesztés</a>' : '' ) . '</div><table class="bg-t bg-kv"><tbody>';
 	foreach ( $rows as $k => $v ) {
 		echo '<tr><th>' . esc_html( $k ) . '</th><td>' . esc_html( $v ) . '</td></tr>';
@@ -1283,9 +1290,12 @@ function bg_con_shop() {
 		}
 		echo '</tbody></table></section>';
 	}
+	if ( function_exists( 'bg_smtp_panel' ) ) {
+		bg_smtp_panel();
+	}
 	echo '<section class="bg-panel"><h2>Gyors hivatkozások</h2><div class="bg-row">';
 	$links = array(
-		array( 'Kiszállítási területek és minimumok', admin_url( 'admin.php?page=bg-zones' ), 'manage_woocommerce' ),
+		array( 'Kiszállítási területek és minimumok', admin_url( 'admin.php?page=bg-zones' ), 'edit_shop_orders' ),
 		array( 'Fizetési módok', admin_url( 'admin.php?page=wc-settings&tab=checkout' ), 'manage_woocommerce' ),
 		array( 'E-mail értesítések', admin_url( 'admin.php?page=wc-settings&tab=email' ), 'manage_woocommerce' ),
 		array( 'Jogi oldalak (ÁSZF, adatkezelés)', admin_url( 'edit.php?post_type=page' ), 'edit_pages' ),
@@ -1330,3 +1340,163 @@ function bg_con_news() {
 	}
 	echo '</div>';
 }
+
+/* ---------- Termékek: Akciók ---------- */
+
+function bg_con_sales() {
+	if ( ! current_user_can( 'edit_products' ) ) {
+		wp_die( 'Nincs jogosultság.' );
+	}
+	$msg = get_transient( 'bg_con_msg_' . get_current_user_id() );
+	delete_transient( 'bg_con_msg_' . get_current_user_id() );
+	$cat  = absint( bg_req( 'cat' ) );
+	$only = '1' === bg_req( 'only' );
+	$args = array( 'limit' => 500, 'status' => array( 'publish', 'draft', 'private' ), 'orderby' => 'title', 'order' => 'ASC', 'type' => 'simple' );
+	if ( $cat ) {
+		$t = get_term( $cat, 'product_cat' );
+		if ( $t && ! is_wp_error( $t ) ) {
+			$args['category'] = array( $t->slug );
+		}
+	}
+	$products = wc_get_products( $args );
+	if ( $only ) {
+		$products = array_filter( $products, function ( $p ) {
+			return '' !== (string) $p->get_sale_price();
+		} );
+	}
+	$running = count( array_filter( wc_get_products( array( 'limit' => 500, 'status' => 'publish', 'type' => 'simple' ) ), function ( $p ) {
+		return $p->is_on_sale();
+	} ) );
+	$fmt = function ( $d ) {
+		return $d ? $d->date_i18n( 'Y-m-d' ) : '';
+	};
+
+	bg_con_head( 'Akciók', 'Akciós ár termékenként, vagy egy kategóriára százalékos kedvezmény, kezdő és záró nappal. Az akciós termék a webshopban „Akció” címkét és áthúzott eredeti árat kap; a dkg-ban rendelhető termékeknél a kilóár is arányosan csökken.' );
+	if ( $msg ) {
+		echo '<div class="bg-msg">' . esc_html( $msg ) . '</div>';
+	}
+	bg_st_tiles( array( array( 'Most futó akció', number_format_i18n( $running ) . ' termék' ) ) );
+
+	// Gyors akció egy kategóriára.
+	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="bg-panel bg-filter"><h2>Kedvezmény egy kategóriára</h2><div class="bg-row">';
+	wp_nonce_field( 'bg_con_sales' );
+	echo '<input type="hidden" name="action" value="bg_con_sales"><input type="hidden" name="op" value="bulk"><label>Kategória<select name="bulk_cat"><option value="0">Minden termék</option>';
+	foreach ( get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) ) as $t ) {
+		echo '<option value="' . (int) $t->term_id . '"' . selected( $cat, $t->term_id, false ) . '>' . esc_html( $t->name ) . '</option>';
+	}
+	echo '</select></label><label>Kedvezmény (%)<input type="number" name="pct" min="1" max="90" step="1" value="10" style="width:90px"></label>';
+	echo '<label>Kezdete<input type="date" name="from"></label><label>Vége<input type="date" name="to"></label>';
+	echo '<button class="button button-primary">Akció indítása</button><button class="button" name="op" value="bulk_clear" onclick="return confirm(\'Leveszed az akciót a kiválasztott kategória minden termékéről?\')">Akció levétele</button></div>';
+	echo '<p class="bg-muted" style="margin:10px 0 0">Üres kezdőnap: azonnal indul. Üres zárónap: visszavonásig tart. A zárónap után az akció magától megszűnik.</p></form>';
+
+	echo '<form method="get" class="bg-panel bg-filter bg-row"><input type="hidden" name="page" value="bg-sales"><label>Kategória<select name="cat"><option value="0">Mind</option>';
+	foreach ( get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) ) as $t ) {
+		echo '<option value="' . (int) $t->term_id . '"' . selected( $cat, $t->term_id, false ) . '>' . esc_html( $t->name ) . '</option>';
+	}
+	echo '</select></label><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" name="only" value="1"' . checked( $only, true, false ) . '> Csak az akciósak</label><button class="button button-primary">Szűrés</button></form>';
+
+	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+	wp_nonce_field( 'bg_con_sales' );
+	echo '<input type="hidden" name="action" value="bg_con_sales"><input type="hidden" name="op" value="rows"><input type="hidden" name="back" value="' . esc_attr( add_query_arg( array( 'page' => 'bg-sales', 'cat' => $cat ?: null, 'only' => $only ? 1 : null ), admin_url( 'admin.php' ) ) ) . '">';
+	echo '<table class="bg-t"><thead><tr><th>Termék</th><th class="num">Normál ár</th><th class="num">Akciós ár</th><th class="num">Kedvezmény</th><th>Kezdete</th><th>Vége</th><th>Állapot</th></tr></thead><tbody>';
+	if ( ! $products ) {
+		echo '<tr><td colspan="7" class="bg-muted">Nincs a szűrőknek megfelelő termék.</td></tr>';
+	}
+	foreach ( $products as $p ) {
+		$id   = $p->get_id();
+		$reg  = (float) $p->get_regular_price();
+		$sale = (string) $p->get_sale_price();
+		$pct  = '' !== $sale && $reg > 0 ? round( 100 * ( 1 - (float) $sale / $reg ) ) : '';
+		$from = $p->get_date_on_sale_from();
+		$to   = $p->get_date_on_sale_to();
+		$st   = $p->is_on_sale() ? array( 'Fut', 'ok' ) : ( '' !== $sale && $from && $from->getTimestamp() > time() ? array( 'Ütemezve', 'warn' ) : ( '' !== $sale ? array( 'Lejárt', '' ) : array( '–', '' ) ) );
+		echo '<tr><td><a href="' . esc_url( get_edit_post_link( $id ) ) . '"><strong>' . esc_html( $p->get_name() ) . '</strong></a><input type="hidden" name="ids[]" value="' . (int) $id . '"></td>';
+		echo '<td class="num">' . esc_html( BG_Delivery::ft( $reg ) ) . '</td>';
+		echo '<td class="num"><input class="bg-num" type="number" min="0" step="1" name="sale[' . (int) $id . ']" value="' . esc_attr( $sale ) . '" placeholder="–"></td>';
+		echo '<td class="num">' . ( '' !== $pct ? '−' . (int) $pct . '%' : '' ) . '</td>';
+		echo '<td><input type="date" name="from[' . (int) $id . ']" value="' . esc_attr( $fmt( $from ) ) . '"></td><td><input type="date" name="to[' . (int) $id . ']" value="' . esc_attr( $fmt( $to ) ) . '"></td>';
+		echo '<td><span class="bg-pill ' . esc_attr( $st[1] ) . '">' . esc_html( $st[0] ) . '</span></td></tr>';
+	}
+	echo '</tbody></table><p style="position:sticky;bottom:0;background:#F7F6F3;border-top:1px solid #e7e2d8;padding:12px 0;margin:0;z-index:2">';
+	submit_button( 'Akciók mentése', 'primary', 'submit', false );
+	echo ' <span class="bg-muted">Az akciós ár törlésével az akció megszűnik.</span></p></form></div>';
+}
+
+add_action( 'admin_post_bg_con_sales', function () {
+	if ( ! current_user_can( 'edit_products' ) ) {
+		wp_die( 'Nincs jogosultság.' );
+	}
+	check_admin_referer( 'bg_con_sales' );
+	$post  = wp_unslash( $_POST );
+	$op    = sanitize_key( $post['op'] ?? '' );
+	$date  = function ( $v ) {
+		$v = sanitize_text_field( (string) $v );
+		return preg_match( '/^\d{4}-\d{2}-\d{2}$/', $v ) ? $v : '';
+	};
+	$apply = function ( WC_Product $p, $sale, $from, $to ) {
+		$reg = (float) $p->get_regular_price();
+		if ( '' !== $sale && ( $reg <= 0 || (float) $sale >= $reg ) ) {
+			$sale = ''; // Az akciós ár kisebb kell legyen a normál árnál.
+		}
+		$p->set_sale_price( $sale );
+		$p->set_date_on_sale_from( '' !== $sale && $from ? $from . ' 00:00:00' : '' );
+		$p->set_date_on_sale_to( '' !== $sale && $to ? $to . ' 23:59:59' : '' );
+		$p->save();
+	};
+	$n    = 0;
+	$back = admin_url( 'admin.php?page=bg-sales' );
+	if ( 'bulk' === $op || 'bulk_clear' === $op ) {
+		$cat  = absint( $post['bulk_cat'] ?? 0 );
+		$args = array( 'limit' => 500, 'status' => array( 'publish', 'draft', 'private' ), 'type' => 'simple' );
+		if ( $cat ) {
+			$t = get_term( $cat, 'product_cat' );
+			if ( $t && ! is_wp_error( $t ) ) {
+				$args['category'] = array( $t->slug );
+			}
+		}
+		$pct = max( 0, min( 90, (int) ( $post['pct'] ?? 0 ) ) );
+		foreach ( wc_get_products( $args ) as $p ) {
+			if ( ! current_user_can( 'edit_product', $p->get_id() ) || get_post_meta( $p->get_id(), '_bg_giftcard', true ) ) {
+				continue; // Az ajándékkártya nem akciózható.
+			}
+			$reg = (float) $p->get_regular_price();
+			if ( 'bulk' === $op && $pct && $reg > 0 ) {
+				$apply( $p, (string) round( $reg * ( 100 - $pct ) / 100 ), $date( $post['from'] ?? '' ), $date( $post['to'] ?? '' ) );
+				++$n;
+			} elseif ( 'bulk_clear' === $op && '' !== (string) $p->get_sale_price() ) {
+				$apply( $p, '', '', '' );
+				++$n;
+			}
+		}
+		$msg  = 'bulk' === $op ? $n . ' termék akcióba téve (−' . $pct . '%).' : 'Az akció lekerült ' . $n . ' termékről.';
+		$back = add_query_arg( 'cat', $cat ?: null, $back );
+	} else {
+		foreach ( array_map( 'absint', (array) ( $post['ids'] ?? array() ) ) as $id ) {
+			$p = wc_get_product( $id );
+			if ( ! $p || ! current_user_can( 'edit_product', $id ) ) {
+				continue;
+			}
+			$raw  = isset( $post['sale'][ $id ] ) ? trim( (string) $post['sale'][ $id ] ) : '';
+			$sale = '' === $raw ? '' : (string) max( 0, (int) round( (float) str_replace( array( ' ', ',' ), array( '', '.' ), $raw ) ) );
+			$from = $date( $post['from'][ $id ] ?? '' );
+			$to   = $date( $post['to'][ $id ] ?? '' );
+			$cur  = array( (string) $p->get_sale_price(), $p->get_date_on_sale_from() ? $p->get_date_on_sale_from()->date( 'Y-m-d' ) : '', $p->get_date_on_sale_to() ? $p->get_date_on_sale_to()->date( 'Y-m-d' ) : '' );
+			if ( array( $sale, '' !== $sale ? $from : '', '' !== $sale ? $to : '' ) === $cur ) {
+				continue;
+			}
+			$apply( $p, $sale, $from, $to );
+			++$n;
+		}
+		$msg  = $n ? $n . ' termék akciója mentve.' : 'Nem volt változás.';
+		$back = isset( $post['back'] ) ? esc_url_raw( $post['back'] ) : $back;
+	}
+	if ( function_exists( 'bg_catalog_flush' ) ) {
+		bg_catalog_flush();
+	}
+	if ( $n && function_exists( 'bg_purge_page_cache' ) ) {
+		bg_purge_page_cache();
+	}
+	set_transient( 'bg_con_msg_' . get_current_user_id(), $msg, 60 );
+	wp_safe_redirect( $back );
+	exit;
+} );

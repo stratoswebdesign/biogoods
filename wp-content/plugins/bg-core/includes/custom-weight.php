@@ -78,8 +78,25 @@ function bg_cw_label( $g ) {
 	return rtrim( rtrim( number_format( $g / 10, 1, ',', '' ), '0' ), ',' ) . ' dkg';
 }
 
+/**
+ * A ténylegesen érvényes kilóár: akció idején a kilóár az akciós ár arányában csökken
+ * (pl. 20%-os akció → a kilóár is 20%-kal kevesebb), így a dkg-os termékeknél is működik az akció.
+ */
+function bg_cw_unit( $product_id ) {
+	$unit = (float) get_post_meta( $product_id, '_bg_unit', true );
+	$p    = wc_get_product( $product_id );
+	if ( $unit && $p && $p->is_on_sale() ) {
+		$reg = (float) $p->get_regular_price();
+		$now = (float) $p->get_price();
+		if ( $reg > 0 && $now > 0 && $now < $reg ) {
+			$unit = round( $unit * $now / $reg );
+		}
+	}
+	return $unit;
+}
+
 function bg_cw_price( $product_id, $g ) {
-	return round( (float) get_post_meta( $product_id, '_bg_unit', true ) * (int) $g / 1000 );
+	return round( bg_cw_unit( $product_id ) * (int) $g / 1000 );
 }
 
 /* Kosár: a tétel ára a kilóár × kért mennyiség. */

@@ -5,7 +5,7 @@
  *  - Komissiózó lista: ugyanannak a napnak az összesítése termékenként és kivitelenként
  *  - Járatok és minimumok: a települések, járatnapok, minimumok, irányítószámok szerkesztése
  *
- * Jogosultság: boltkezelő és adminisztrátor (edit_shop_orders). A szerkesztés: manage_woocommerce.
+ * Jogosultság: boltkezelő és adminisztrátor (edit_shop_orders). A járatok és települések szerkesztése: edit_shop_orders (a Bio-Goods kezelő is bekapcsolhat egy települést), az alapértékek visszaállítása: manage_options.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -16,7 +16,7 @@ add_action( 'admin_menu', function () {
 	add_menu_page( 'Járatlista', 'Bio-Goods', BG_VIEW_CAP, 'bg-route', 'bg_view_route', 'dashicons-car', 56 );
 	add_submenu_page( 'bg-route', 'Járatlista', 'Járatlista', BG_VIEW_CAP, 'bg-route', 'bg_view_route' );
 	add_submenu_page( 'bg-route', 'Komissiózó lista', 'Komissiózó lista', BG_VIEW_CAP, 'bg-pick', 'bg_view_pick' );
-	add_submenu_page( 'bg-route', 'Járatok és minimumok', 'Járatok és minimumok', 'manage_woocommerce', 'bg-zones', 'bg_view_zones' );
+	add_submenu_page( 'bg-route', 'Járatok és minimumok', 'Járatok és minimumok', 'edit_shop_orders', 'bg-zones', 'bg_view_zones' );
 } );
 
 /* ---------- közös ---------- */
@@ -417,7 +417,7 @@ function bg_runs_text( array $runs ) {
 }
 
 function bg_view_zones() {
-	if ( ! current_user_can( 'manage_woocommerce' ) ) {
+	if ( ! current_user_can( 'edit_shop_orders' ) ) {
 		wp_die( 'Nincs jogosultság.' );
 	}
 	$data  = BG_Delivery::data();
@@ -429,18 +429,19 @@ function bg_view_zones() {
 	if ( $msg ) {
 		echo '<div class="notice ' . ( 0 === strpos( $msg, 'Hiba' ) ? 'notice-error' : 'notice-success' ) . '"><p>' . esc_html( $msg ) . '</p></div>';
 	}
+	echo '<p><strong>Új település bekapcsolása:</strong> pipáld be az „Aktív” oszlopban, és mentsd: a vásárlók azonnal választhatják. A kikapcsolt település megmarad a táblában, csak nem rendelhető.</p>';
 	echo '<p>Ez a tábla vezérli a pénztárt (választható napok, minimum, irányítószám-ellenőrzés), a kosársávot és a Szállítás oldalt.<br>';
 	echo 'Járat formátuma: <code>kedd:10000, péntek:5000</code> (heti járat a nap nevével) vagy <code>2026-12-21:10000</code> (egyszeri járat dátummal). Irányítószámok vesszővel; Budapest: <code>1</code> (minden 1-gyel kezdődő).</p>';
 	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 	wp_nonce_field( 'bg_zones_save' );
 	echo '<input type="hidden" name="action" value="bg_zones_save">';
 	echo '<p><label><strong>Rendelési határidő:</strong> a kiszállítás előtti napon <input type="number" min="0" max="23" name="cutoff" value="' . (int) $data['cutoffHour'] . '" style="width:64px"> óráig</label></p>';
-	echo '<table class="bg-table"><thead><tr><th>Település</th><th>Terület</th><th>Járatok (nap:minimum)</th><th>Irányítószámok</th><th>Törlés</th></tr></thead><tbody>';
-	$rows   = $data['towns'];
+	echo '<table class="bg-table"><thead><tr><th>Aktív</th><th>Település</th><th>Terület</th><th>Járatok (nap:minimum)</th><th>Irányítószámok</th><th>Törlés</th></tr></thead><tbody>';
+	$rows   = BG_Delivery::all_towns();
 	$rows[] = array( 'name' => '', 'zone' => $areas[0]['id'], 'runs' => array(), 'zips' => array() );
 	$rows[] = array( 'name' => '', 'zone' => $areas[0]['id'], 'runs' => array(), 'zips' => array() );
 	foreach ( $rows as $i => $t ) {
-		echo '<tr><td><input type="text" name="t[' . (int) $i . '][name]" value="' . esc_attr( $t['name'] ) . '" placeholder="' . ( $t['name'] ? '' : 'Új település' ) . '"></td>';
+		echo '<tr' . ( ! empty( $t['off'] ) ? ' style="opacity:.6"' : '' ) . '><td style="text-align:center"><input type="checkbox" name="t[' . (int) $i . '][on]" value="1"' . checked( empty( $t['off'] ), true, false ) . ' aria-label="Aktív: ' . esc_attr( $t['name'] ) . '"></td><td><input type="text" name="t[' . (int) $i . '][name]" value="' . esc_attr( $t['name'] ) . '" placeholder="' . ( $t['name'] ? '' : 'Új település' ) . '"></td>';
 		echo '<td><select name="t[' . (int) $i . '][zone]">';
 		foreach ( $areas as $a ) {
 			echo '<option value="' . esc_attr( $a['id'] ) . '"' . selected( $a['id'], $t['zone'], false ) . '>' . esc_html( $a['name'] ) . '</option>';
@@ -455,11 +456,11 @@ function bg_view_zones() {
 	submit_button( 'Mentés', 'primary', 'submit', false );
 	echo '</div></form>';
 	$reset = wp_nonce_url( admin_url( 'admin-post.php?action=bg_zones_reset' ), 'bg_zones_reset' );
-	echo '<p class="bg-muted">' . count( $data['towns'] ) . ' település. <a href="' . esc_url( $reset ) . '" onclick="return confirm(\'Visszaállítod az eredeti (OneMin) táblát? A módosítások elvesznek.\')">Alapértékek visszaállítása</a></p></div>';
+	echo '<p class="bg-muted">' . count( BG_Delivery::all_towns() ) . ' település, ebből ' . count( BG_Delivery::towns() ) . ' aktív.' . ( current_user_can( 'manage_options' ) ? ' <a href="' . esc_url( $reset ) . '" onclick="return confirm(\'Visszaállítod az eredeti (OneMin) táblát? A módosítások elvesznek.\')">Alapértékek visszaállítása</a>' : '' ) . '</p></div>';
 }
 
 add_action( 'admin_post_bg_zones_save', function () {
-	if ( ! current_user_can( 'manage_woocommerce' ) ) {
+	if ( ! current_user_can( 'edit_shop_orders' ) ) {
 		wp_die( 'Nincs jogosultság.' );
 	}
 	check_admin_referer( 'bg_zones_save' );
@@ -482,7 +483,11 @@ add_action( 'admin_post_bg_zones_save', function () {
 			return preg_replace( '/\D/', '', $z );
 		}, explode( ',', sanitize_text_field( $r['zips'] ?? '' ) ) ) ) );
 		$zone = in_array( $r['zone'] ?? '', $zones, true ) ? $r['zone'] : $zones[0];
-		$towns[] = array( 'name' => $name, 'zone' => $zone, 'runs' => $runs, 'zips' => $zips );
+		$town = array( 'name' => $name, 'zone' => $zone, 'runs' => $runs, 'zips' => $zips );
+		if ( empty( $r['on'] ) ) {
+			$town['off'] = true; // Kikapcsolva: a vásárlók nem választhatják, az adminban megmarad.
+		}
+		$towns[] = $town;
 	}
 	if ( $errors ) {
 		set_transient( 'bg_zones_msg_' . get_current_user_id(), 'Hiba, nem mentettem: ' . implode( '; ', $errors ), 120 );
@@ -492,14 +497,21 @@ add_action( 'admin_post_bg_zones_save', function () {
 		} );
 		$cutoff = isset( $_POST['cutoff'] ) ? max( 0, min( 23, (int) $_POST['cutoff'] ) ) : 12;
 		update_option( 'bg_towns', array( 'cutoffHour' => $cutoff, 'areas' => $data['areas'], 'towns' => $towns ), false );
-		set_transient( 'bg_zones_msg_' . get_current_user_id(), 'Mentve: ' . count( $towns ) . ' település.', 120 );
+		if ( function_exists( 'bg_catalog_flush' ) ) {
+			bg_catalog_flush();
+		}
+		bg_purge_page_cache();
+		$on = count( array_filter( $towns, function ( $t ) {
+			return empty( $t['off'] );
+		} ) );
+		set_transient( 'bg_zones_msg_' . get_current_user_id(), 'Mentve: ' . count( $towns ) . ' település, ebből ' . $on . ' aktív. A webshopban azonnal érvényes.', 120 );
 	}
 	wp_safe_redirect( admin_url( 'admin.php?page=bg-zones' ) );
 	exit;
 } );
 
 add_action( 'admin_post_bg_zones_reset', function () {
-	if ( ! current_user_can( 'manage_woocommerce' ) ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
 		wp_die( 'Nincs jogosultság.' );
 	}
 	check_admin_referer( 'bg_zones_reset' );

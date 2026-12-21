@@ -70,6 +70,20 @@
     try { town = JSON.parse(localStorage.getItem('bg_town')); } catch (err) { town = null; }
     var mode = 'ship';
     try { mode = new URL(a.href, location.href).searchParams.get('atvetel') === 'gesztely' ? 'pickup' : 'ship'; } catch (err) { mode = 'ship'; }
+    // Kötelező előfeltételek a pénztár előtt: kivitel választása (pl. szeletelve) és házhozszállításnál a település.
+    var prods = {};
+    ((window.BG && window.BG.products) || []).forEach(function (p) { prods[p.id] = p; });
+    var miss = cart.filter(function (i) { var p = prods[i.id]; return p && p.opts && p.opts.length && p.opts.indexOf(i.opt) < 0; })
+      .map(function (i) { return prods[i.id].name + ' – ' + (prods[i.id].optq || 'Hogyan kéred?'); });
+    var stop = miss.length ? 'Válaszd ki a kosárban: ' + miss.join('; ') + '.' : (mode !== 'pickup' && !town ? 'Add meg az irányítószámodat vagy a településedet a kosárban.' : '');
+    if (stop) {
+      busy = false;
+      a.removeAttribute('aria-busy');
+      a.textContent = label;
+      alert(stop);
+      if (!/\/kosar\/?$/.test(location.pathname)) location.href = route('kosar.html');
+      return;
+    }
     fetch(C.ajax + '?action=bg_sync_cart', {
       method: 'POST',
       credentials: 'same-origin',
