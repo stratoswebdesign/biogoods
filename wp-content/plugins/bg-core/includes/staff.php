@@ -94,20 +94,21 @@ add_action( 'admin_menu', function () {
 	foreach ( $own as $item ) {
 		$by[ $item[2] ] = $item;
 	}
-	$new = array();
-	foreach ( array( 'bg-today' ) as $slug ) {
-		if ( isset( $by[ $slug ] ) ) {
-			$new[] = $by[ $slug ];
+	$new  = array();
+	$keep = function ( array $slugs ) use ( $by, &$new ) {
+		foreach ( $slugs as $slug ) {
+			if ( isset( $by[ $slug ] ) ) {
+				$new[] = $by[ $slug ];
+			}
 		}
-	}
+	};
+	// A Bio-Goods Admin (console.php) oldalai is itt maradnak: a WordPress csak a menüben szereplő oldalt tölti be.
+	$keep( array( 'bg-today', 'bg-fresh', 'bg-orders' ) );
 	$new[] = array( 'Rendelések', 'edit_shop_orders', bg_staff_orders_url(), 'Rendelések' );
-	foreach ( array( 'bg-route', 'bg-pick' ) as $slug ) {
-		if ( isset( $by[ $slug ] ) ) {
-			$new[] = $by[ $slug ];
-		}
-	}
+	$keep( array( 'bg-route', 'bg-pick', 'bg-products', 'bg-stock' ) );
 	$new[] = array( 'Kuponok', 'edit_shop_coupons', admin_url( 'edit.php?post_type=shop_coupon' ), 'Kuponok' );
 	$new[] = array( 'Elállási nyilatkozatok', 'edit_shop_orders', admin_url( 'edit.php?post_type=bg_withdrawal' ), 'Elállási nyilatkozatok' );
+	$keep( array( 'bg-stats', 'bg-customers', 'bg-export', 'bg-help' ) );
 	$new[] = array( 'Riport', 'view_woocommerce_reports', admin_url( 'admin.php?page=wc-admin&path=/analytics/overview' ), 'Riport' );
 	$submenu['bg-route'] = $new; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
 
