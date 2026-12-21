@@ -189,6 +189,25 @@
     return { town: t, zone: z, next, list, min: t.min };
   }
 
+  /* A vevő a következő járatok közül választhat (nem csak a legközelebbit): a választás a pénztárba is átmegy. */
+  function dayChoice(t, total) {
+    if (!t) return { list: [], sel: null };
+    const list = nextDeliveries(t, 4);
+    const ok = (o) => typeof total !== 'number' || total >= o.min;
+    const want = store.get('bg_day', null);
+    const sel = list.find((o) => ymd(o.date) === want && ok(o)) || list.find(ok) || null;
+    return { list, sel, ok };
+  }
+  function dayPickHTML(t, total) {
+    const d = dayChoice(t, total);
+    if (!d.list.length) return '';
+    return '<div class="day-pick"><p class="day-pick__t">Melyik napra kéred?</p><div class="day-pick__list">' + d.list.map((o) => {
+      const can = d.ok(o);
+      return '<button type="button" class="day-opt' + (d.sel === o ? ' is-on' : '') + '" data-set-day="' + ymd(o.date) + '"' + (can ? '' : ' disabled') + ' aria-pressed="' + (d.sel === o ? 'true' : 'false') + '"><strong>' + esc(fmtDate(o.date)) + (o.once ? ' (egyszeri)' : '') + '</strong>' +
+        '<small>' + (can ? 'Rendelés: ' + esc(fmtCut(o.cutoff)) + '-ig' : 'min. ' + ft(o.min)) + '</small></button>';
+    }).join('') + '</div><p class="day-pick__n">Későbbi járatra is rendelhetsz, a pénztárban még módosíthatod.</p></div>';
+  }
+
   /* ================= kosár ================= */
   const getCart = () => store.get('bg_cart', []).filter((i) => P[i.id] && i.qty > 0);
   function saveCart(c) { store.set('bg_cart', c); document.dispatchEvent(new CustomEvent('bg:cart')); }
@@ -434,7 +453,7 @@
     const bar = '<div class="progress" role="progressbar" aria-label="Rendelési minimum" aria-valuemin="0" aria-valuemax="' + t.min + '" aria-valuenow="' + Math.min(s.total, t.min) + '"><span style="width:' + s.pct + '%"></span></div>';
     const msg = s.missing > 0
       ? '<p class="msg">Még <strong>' + ft(s.missing) + '</strong>, és rendelhetsz – szállítási díj nincs.</p>'
-      : '<p class="msg"><strong>Megvan a minimum!</strong> ' + (t.next ? 'Első elérhető járat: ' + esc(fmtDate(t.next.date)) : 'Szállítási díj nincs.') + '</p>';
+      : '<p class="msg"><strong>Megvan a minimum!</strong> ' + ((() => { const d = dayChoice(t.town, s.total); return d.sel ? (store.get('bg_day', null) === ymd(d.sel.date) ? 'Választott járat: ' : 'Első elérhető járat: ') + esc(fmtDate(d.sel.date)) : 'Szállítási díj nincs.'; })()) + '</p>';
     return '<div class="minbar">' + (compact ? '' : head) + bar + msg + (compact ? head : '') + '</div>';
   }
 
@@ -608,6 +627,12 @@
       const what = P[id].name + (g ? ' · ' + gLabel(g) : (q > 1 ? ' × ' + q : ''));
       if (add.hasAttribute('data-open-after')) openDrawer(what);
       else toast('Kosárba tettük: ' + what);
+      return;
+    }
+    const sd = e.target.closest('[data-set-day]');
+    if (sd) {
+      store.set('bg_day', sd.getAttribute('data-set-day'));
+      document.dispatchEvent(new CustomEvent('bg:cart'));
       return;
     }
     const so = e.target.closest('[data-set-opt]');
@@ -1160,7 +1185,7 @@
         (disc ? '<div class="line" style="color:var(--ok)"><span>Kedvezmény (' + esc(cp.code) + ')</span><span>−' + ft(disc) + '</span></div>' : '') +
         (cp && !disc && cp.min ? '<div class="line muted" style="font-size:14px"><span>' + esc(cp.code) + ': ' + ft(cp.min) + '-tól érvényes, még ' + ft(cp.min - s.total) + '</span></div>' : '') +
         '<div class="line"><span>Házhozszállítás</span><strong>' + (ok ? 'Ingyenes' : s.info ? 'a minimumtól ingyenes' : '–') + '</strong></div>' +
-        (s.info && s.info.next ? '<div class="line muted" style="font-size:15px"><span>Járatnap</span><span>' + esc(fmtDate(s.info.next.date)) + ' · ' + esc(s.info.town.name) + '</span></div>' : '') +
+        (s.info ? dayPickHTML(s.info.town, s.total) : '') +
         '<form class="field" id="coupon-form">Kupon vagy ajándékkártya<span class="row" style="flex-wrap:nowrap"><input name="code" class="input" style="flex:1;min-width:0;height:46px" placeholder="pl. APP5 vagy BG10-…"' + (cp ? ' value="' + esc(cp.code) + '"' : '') + '><button class="btn btn-outline btn-sm" type="submit">' + (cp ? 'Törlés' : 'Beváltom') + '</button></span></form>' +
         '<div class="line total"><strong>Fizetendő</strong><span class="price">' + ft(pay) + '</span></div>' +
         (ok ? '<a class="btn btn-gold btn-block" href="' + url('penztar.html') + '">Tovább a pénztárhoz</a>'
@@ -1586,5 +1611,5 @@
   $$('[data-recipes]').forEach((el) => { el.innerHTML = BG.recipes.slice(0, +(el.getAttribute('data-recipes') || 3)).map(recipeCard).join(''); });
   $$('[data-products]').forEach((el) => { el.innerHTML = el.getAttribute('data-products').split(',').map((id) => P[id.trim()]).filter(Boolean).map(productCard).join(''); });
 
-  window.BGApp = { getCart, addToCart, cartTotal, nextDeliveries, findTowns, fmtDate };
+  window.BGApp = { getCart, addToCart, cartTotal, nextDeliveries, findTowns, fmtDate, dayChoice, ymd };
 })();

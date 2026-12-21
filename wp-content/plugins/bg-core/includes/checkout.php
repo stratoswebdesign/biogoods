@@ -52,13 +52,13 @@ add_filter( 'woocommerce_checkout_fields', function ( $fields ) {
 	}
 	$fields['order']['bg_day'] = array(
 		'type'        => 'select',
-		'label'       => 'Kiszállítási nap',
+		'label'       => 'Melyik napra kéred a kiszállítást?',
 		'required'    => true,
 		'options'     => $days,
 		'default'     => $session_day,
 		'class'       => array( 'form-row-wide', 'bg-day' ),
 		'priority'    => 5,
-		'description' => 'Rendelés a kiszállítást megelőző napon 12 óráig. Ha nem vagy otthon, a csomagot a kapura akasztjuk, az ajtó elé tesszük vagy a szomszédnál hagyjuk.',
+		'description' => 'A legközelebbi és a későbbi járatok közül is választhatsz. Rendelés a kiszállítást megelőző napon 12 óráig. Ha nem vagy otthon, a csomagot a kapura akasztjuk, az ajtó elé tesszük vagy a szomszédnál hagyjuk.',
 	);
 	return $fields;
 } );

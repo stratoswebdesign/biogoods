@@ -39,7 +39,7 @@
 
   // Sikeres rendelés után a böngésző kosarát is ürítjük.
   if (C.orderReceived) {
-    try { localStorage.removeItem('bg_cart'); localStorage.removeItem('bg_coupon'); } catch (e) { /* */ }
+    try { localStorage.removeItem('bg_cart'); localStorage.removeItem('bg_day'); localStorage.removeItem('bg_coupon'); } catch (e) { /* */ }
   }
 
   function isCheckoutLink(a) {
@@ -68,6 +68,8 @@
     try { cart = JSON.parse(localStorage.getItem('bg_cart')) || []; } catch (err) { cart = []; }
     var town = null;
     try { town = JSON.parse(localStorage.getItem('bg_town')); } catch (err) { town = null; }
+    var day = '';
+    try { day = JSON.parse(localStorage.getItem('bg_day')) || ''; } catch (err) { day = ''; }
     var mode = 'ship';
     try { mode = new URL(a.href, location.href).searchParams.get('atvetel') === 'gesztely' ? 'pickup' : 'ship'; } catch (err) { mode = 'ship'; }
     // Kötelező előfeltételek a pénztár előtt: kivitel választása (pl. szeletelve) és házhozszállításnál a település.
@@ -88,7 +90,7 @@
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: cart, town: town, mode: mode })
+      body: JSON.stringify({ items: cart, town: town, mode: mode, day: day })
     }).then(function (r) { return r.json(); }).then(function (res) {
       if (res && res.success && res.data && res.data.checkout) { location.href = res.data.checkout; return; }
       throw new Error((res && res.data && res.data.message) || 'Hiba');
