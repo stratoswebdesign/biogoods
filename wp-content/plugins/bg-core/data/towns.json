@@ -179,17 +179,7 @@
   {
    "name": "Budapest",
    "zone": "pest",
-   "runs": [
-    {
-     "day": 2,
-     "min": 10000
-    },
-    {
-     "day": 5,
-     "min": 5000
-    }
-   ],
-   "zips": [
+   "runs": [{"day": 1, "min": 10000}, {"day": 2, "min": 10000}, {"day": 3, "min": 10000}, {"day": 4, "min": 10000}, {"day": 5, "min": 10000}], "zips": [
     "1"
    ]
   },
