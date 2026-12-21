@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Bio-Goods Mangalica – webshop mag
- * Description: Kiszállítási települések és járatnapok, személyes átvétel Gesztelyen, Bio-Goods Admin (a OneMin admin felépítése szerint: csoportosított oldalsáv, friss és összes rendelés, eladható mennyiség, statisztika, vásárlók, export), munkatársi szerepkör, járatlista, komissió, rendelési határidő és minimum, kivitel (szeletelve/egészben), karácsonyi kuponszabályok, biztonsági beállítások, jogi oldalak, online elállási funkció és SimplePay bankkártyás fizetés (kétlépcsős fizetéssel a súly szerint számolt termékekhez).
- * Version: 0.8.0
+ * Description: Kiszállítási települések és járatnapok, személyes átvétel Gesztelyen, Bio-Goods Admin (a OneMin admin felépítése szerint: csoportosított oldalsáv, friss és összes rendelés, eladható mennyiség, 10 statisztikai nézet ÁFA-bontással, ÁFA-kulcsok termékenként, vásárlók, export), munkatársi szerepkör, járatlista, komissió, rendelési határidő és minimum, kivitel (szeletelve/egészben), karácsonyi kuponszabályok, biztonsági beállítások, jogi oldalak, online elállási funkció és SimplePay bankkártyás fizetés (kétlépcsős fizetéssel a súly szerint számolt termékekhez).
+ * Version: 0.9.0
  * Author: Stratos Webdesign
  * Requires Plugins: woocommerce
  * Text Domain: bg-core
@@ -10,7 +10,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BG_CORE_VERSION', '0.8.0' );
+define( 'BG_CORE_VERSION', '0.9.0' );
 define( 'BG_CORE_DIR', __DIR__ );
 define( 'BG_CORE_URL', plugin_dir_url( __FILE__ ) );
 
@@ -30,11 +30,13 @@ require_once BG_CORE_DIR . '/includes/seo.php';
 require_once BG_CORE_DIR . '/includes/staff.php';
 require_once BG_CORE_DIR . '/includes/legal.php';
 require_once BG_CORE_DIR . '/includes/simplepay.php';
+require_once BG_CORE_DIR . '/includes/vat.php';
 
 if ( is_admin() ) {
 	require_once BG_CORE_DIR . '/includes/admin.php';
 	require_once BG_CORE_DIR . '/includes/admin-views.php';
 	require_once BG_CORE_DIR . '/includes/console.php';
+	require_once BG_CORE_DIR . '/includes/console-stats.php';
 }
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {

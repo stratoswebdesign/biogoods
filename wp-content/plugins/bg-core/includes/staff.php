@@ -109,6 +109,8 @@ add_action( 'admin_menu', function () {
 	$new[] = array( 'Kuponok', 'edit_shop_coupons', admin_url( 'edit.php?post_type=shop_coupon' ), 'Kuponok' );
 	$new[] = array( 'Elállási nyilatkozatok', 'edit_shop_orders', admin_url( 'edit.php?post_type=bg_withdrawal' ), 'Elállási nyilatkozatok' );
 	$keep( array( 'bg-stats', 'bg-customers', 'bg-export', 'bg-help' ) );
+	// Minden további Bio-Goods Admin oldal (statisztikák, kiemelt termékek, bolt adatai, újdonságok).
+	$keep( array_diff( array_keys( $by ), array_column( $new, 2 ) ) );
 	$new[] = array( 'Riport', 'view_woocommerce_reports', admin_url( 'admin.php?page=wc-admin&path=/analytics/overview' ), 'Riport' );
 	$submenu['bg-route'] = $new; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
 

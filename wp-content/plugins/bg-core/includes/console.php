@@ -19,23 +19,43 @@ defined( 'ABSPATH' ) || exit;
 
 /* ---------- Oldalak regisztrálása ---------- */
 
+/** A Bio-Goods Admin saját oldalai: slug => [ cím, jog, callback ]. */
+function bg_con_pages() {
+	return array(
+		'bg-fresh'        => array( 'Friss rendelések', 'edit_shop_orders', 'bg_con_fresh' ),
+		'bg-orders'       => array( 'Összes rendelés', 'edit_shop_orders', 'bg_con_orders' ),
+		'bg-products'     => array( 'Termékek', 'edit_products', 'bg_con_products' ),
+		'bg-featured'     => array( 'Kiemelt termékek', 'edit_products', 'bg_con_featured' ),
+		'bg-stock'        => array( 'Eladható mennyiség', 'edit_products', 'bg_con_stock' ),
+		'bg-stats'        => array( 'Összesítő', 'view_woocommerce_reports', 'bg_st_summary' ),
+		'bg-st-detailed'  => array( 'Részletes bevétel', 'view_woocommerce_reports', 'bg_st_detailed' ),
+		'bg-st-sales'     => array( 'Eladás összesítő', 'view_woocommerce_reports', 'bg_st_sales' ),
+		'bg-st-income'    => array( 'Teljes bevétel', 'view_woocommerce_reports', 'bg_st_income' ),
+		'bg-st-regions'   => array( 'Régiók', 'view_woocommerce_reports', 'bg_st_regions' ),
+		'bg-st-customers' => array( 'Vásárló statisztika', 'view_woocommerce_reports', 'bg_st_customers' ),
+		'bg-st-heatmap'   => array( 'Termék hőtérkép', 'view_woocommerce_reports', 'bg_st_heatmap' ),
+		'bg-st-orderheat' => array( 'Rendelés hőtérkép', 'view_woocommerce_reports', 'bg_st_orderheat' ),
+		'bg-st-shipping'  => array( 'Szállítási mód', 'view_woocommerce_reports', 'bg_st_shipping' ),
+		'bg-st-vat'       => array( 'ÁFA bontás', 'view_woocommerce_reports', 'bg_st_vat' ),
+		'bg-customers'    => array( 'Vásárlók', 'edit_shop_orders', 'bg_con_customers' ),
+		'bg-shop'         => array( 'Bolt adatai', 'edit_shop_orders', 'bg_con_shop' ),
+		'bg-export'       => array( 'Export', 'edit_shop_orders', 'bg_con_export' ),
+		'bg-news'         => array( 'Újdonságok', 'read', 'bg_con_news' ),
+		'bg-help'         => array( 'Ügyfélszolgálat', 'read', 'bg_con_help' ),
+	);
+}
+
 add_action( 'admin_menu', function () {
-	$p = 'bg-route';
-	add_submenu_page( $p, 'Friss rendelések', 'Friss rendelések', 'edit_shop_orders', 'bg-fresh', 'bg_con_fresh' );
-	add_submenu_page( $p, 'Összes rendelés', 'Összes rendelés', 'edit_shop_orders', 'bg-orders', 'bg_con_orders' );
-	add_submenu_page( $p, 'Termékek', 'Termékek', 'edit_products', 'bg-products', 'bg_con_products' );
-	add_submenu_page( $p, 'Eladható mennyiség', 'Eladható mennyiség', 'edit_products', 'bg-stock', 'bg_con_stock' );
-	add_submenu_page( $p, 'Statisztikák', 'Statisztikák', 'view_woocommerce_reports', 'bg-stats', 'bg_con_stats' );
-	add_submenu_page( $p, 'Vásárlók', 'Vásárlók', 'edit_shop_orders', 'bg-customers', 'bg_con_customers' );
-	add_submenu_page( $p, 'Export', 'Export', 'edit_shop_orders', 'bg-export', 'bg_con_export' );
-	add_submenu_page( $p, 'Ügyfélszolgálat', 'Ügyfélszolgálat', 'read', 'bg-help', 'bg_con_help' );
+	foreach ( bg_con_pages() as $slug => $p ) {
+		add_submenu_page( 'bg-route', $p[0], $p[0], $p[1], $slug, $p[2] );
+	}
 }, 12 );
 
-/* ---------- Menüszerkezet ---------- */
+/* ---------- Menüszerkezet (a OneMin admin menüje szerint) ---------- */
 
 /**
- * A sáv csoportjai. Egy elem: [ felirat, URL, jog, egyezés ].
- * Az egyezés: 'page:<slug>', 'screen:<screen id>' vagy ezek tömbje – ez dönti el, mi aktív.
+ * A sáv csoportjai: [ felirat, ikon, elemek, egyelemes ]. Egy elem: [ felirat, URL, jog, egyezés ].
+ * Az egyezés: 'page:<slug>' (és 'page:<slug>&<param>=<érték>'), 'screen:<screen id>' vagy ezek tömbje.
  */
 function bg_con_nav() {
 	$a      = function ( $q ) {
@@ -44,56 +64,73 @@ function bg_con_nav() {
 	$orders = function_exists( 'bg_staff_orders_url' ) ? bg_staff_orders_url() : admin_url( 'edit.php?post_type=shop_order' );
 	$nav    = array(
 		array( 'Vezérlőpult', 'dashboard', array(
-			array( 'Mai nap', $a( 'bg-today' ), 'edit_shop_orders', 'page:bg-today' ),
+			array( 'Vezérlőpult', $a( 'bg-today' ), 'edit_shop_orders', 'page:bg-today' ),
 		), true ),
-		array( 'Rendelések', 'cart', array(
+		array( 'Rendelések', 'clock', array(
 			array( 'Friss rendelések', $a( 'bg-fresh' ), 'edit_shop_orders', 'page:bg-fresh' ),
 			array( 'Összes rendelés', $a( 'bg-orders' ), 'edit_shop_orders', array( 'page:bg-orders', 'screen:woocommerce_page_wc-orders', 'screen:shop_order', 'screen:edit-shop_order' ) ),
-			array( 'WooCommerce rendeléslista', $orders, 'edit_shop_orders', '' ),
 			array( 'Elállási nyilatkozatok', admin_url( 'edit.php?post_type=bg_withdrawal' ), 'edit_shop_orders', array( 'screen:edit-bg_withdrawal', 'screen:bg_withdrawal' ) ),
 		) ),
-		array( 'Termékek', 'products', array(
+		array( 'Termékek', 'carrot', array(
 			array( 'Termékek', $a( 'bg-products' ), 'edit_products', array( 'page:bg-products', 'screen:edit-product', 'screen:product' ) ),
-			array( 'Eladható mennyiség', $a( 'bg-stock' ), 'edit_products', 'page:bg-stock' ),
 			array( 'Kategóriák', admin_url( 'edit-tags.php?taxonomy=product_cat&post_type=product' ), 'manage_product_terms', 'screen:edit-product_cat' ),
-			array( 'Új termék', admin_url( 'post-new.php?post_type=product' ), 'edit_products', '' ),
+			array( 'Kiemelt termékek', $a( 'bg-featured' ), 'edit_products', 'page:bg-featured' ),
+			array( 'Eladható mennyiség', $a( 'bg-stock' ), 'edit_products', 'page:bg-stock' ),
 		) ),
+		array( 'Statisztikák', 'chart-line', array(
+			array( 'Összesítő', $a( 'bg-stats' ), 'view_woocommerce_reports', 'page:bg-stats' ),
+			array( 'Részletes bevétel', $a( 'bg-st-detailed' ), 'view_woocommerce_reports', 'page:bg-st-detailed' ),
+			array( 'Eladás összesítő', $a( 'bg-st-sales' ), 'view_woocommerce_reports', 'page:bg-st-sales' ),
+			array( 'Teljes bevétel', $a( 'bg-st-income' ), 'view_woocommerce_reports', 'page:bg-st-income' ),
+			array( 'Régiók', $a( 'bg-st-regions' ), 'view_woocommerce_reports', 'page:bg-st-regions' ),
+			array( 'Vásárló statisztika', $a( 'bg-st-customers' ), 'view_woocommerce_reports', 'page:bg-st-customers' ),
+			array( 'Termék hőtérkép', $a( 'bg-st-heatmap' ), 'view_woocommerce_reports', 'page:bg-st-heatmap' ),
+			array( 'Rendelés hőtérkép', $a( 'bg-st-orderheat' ), 'view_woocommerce_reports', 'page:bg-st-orderheat' ),
+			array( 'Szállítási mód', $a( 'bg-st-shipping' ), 'view_woocommerce_reports', 'page:bg-st-shipping' ),
+			array( 'ÁFA bontás', $a( 'bg-st-vat' ), 'view_woocommerce_reports', 'page:bg-st-vat' ),
+		) ),
+		array( 'Vásárlók', 'groups', array(
+			array( 'Vásárlók', $a( 'bg-customers' ), 'edit_shop_orders', 'page:bg-customers' ),
+		), true ),
 		array( 'Kiszállítás', 'car', array(
 			array( 'Járatlista', $a( 'bg-route' ), 'edit_shop_orders', 'page:bg-route' ),
 			array( 'Komissiózó lista', $a( 'bg-pick' ), 'edit_shop_orders', 'page:bg-pick' ),
 			array( 'Kiszállítási területek', $a( 'bg-zones' ), 'manage_woocommerce', 'page:bg-zones' ),
 		) ),
-		array( 'Statisztikák', 'chart-bar', array(
-			array( 'Összesítő', $a( 'bg-stats' ), 'view_woocommerce_reports', 'page:bg-stats' ),
-			array( 'WooCommerce elemzés', admin_url( 'admin.php?page=wc-admin&path=/analytics/overview' ), 'view_woocommerce_reports', '' ),
+		array( 'Bolt adatai', 'store', array(
+			array( 'Általános', $a( 'bg-shop' ), 'edit_shop_orders', 'page:bg-shop' ),
+			array( 'Bolt és cím (WooCommerce)', admin_url( 'admin.php?page=wc-settings' ), 'manage_woocommerce', array( 'screen:woocommerce_page_wc-settings' ) ),
+			array( 'E-mail értesítések', admin_url( 'admin.php?page=wc-settings&tab=email' ), 'manage_woocommerce', '' ),
+			array( 'Médiatár', admin_url( 'upload.php' ), 'upload_files', array( 'screen:upload' ) ),
 		) ),
-		array( 'Vásárlók', 'groups', array(
-			array( 'Vásárlók', $a( 'bg-customers' ), 'edit_shop_orders', 'page:bg-customers' ),
-		), true ),
-		array( 'Kedvezmények', 'tickets-alt', array(
-			array( 'Kuponok és ajándékkártyák', admin_url( 'edit.php?post_type=shop_coupon' ), 'edit_shop_coupons', array( 'screen:edit-shop_coupon', 'screen:shop_coupon' ) ),
+		array( 'Fizetési módok', 'money-alt', array(
+			array( 'Webes fizetési módok', admin_url( 'admin.php?page=wc-settings&tab=checkout' ), 'manage_woocommerce', '' ),
+			array( 'Szállítási módok', admin_url( 'admin.php?page=wc-settings&tab=shipping' ), 'manage_woocommerce', '' ),
+		) ),
+		array( 'Kedvezmények', 'tag', array(
+			array( 'Kedvezmények', admin_url( 'edit.php?post_type=shop_coupon' ), 'edit_shop_coupons', array( 'screen:edit-shop_coupon', 'screen:shop_coupon' ) ),
 		), true ),
 		array( 'Export', 'download', array(
-			array( 'Export', $a( 'bg-export' ), 'edit_shop_orders', 'page:bg-export' ),
-		), true ),
-		array( 'Beállítások', 'admin-generic', array(
-			array( 'Fizetési módok', admin_url( 'admin.php?page=wc-settings&tab=checkout' ), 'manage_woocommerce', '' ),
-			array( 'Szállítás', admin_url( 'admin.php?page=wc-settings&tab=shipping' ), 'manage_woocommerce', '' ),
-			array( 'Bolt adatai', admin_url( 'admin.php?page=wc-settings' ), 'manage_woocommerce', 'screen:woocommerce_page_wc-settings' ),
-			array( 'E-mail értesítések', admin_url( 'admin.php?page=wc-settings&tab=email' ), 'manage_woocommerce', '' ),
-			array( 'Felhasználók', admin_url( 'users.php' ), 'list_users', array( 'screen:users', 'screen:user-edit' ) ),
-			array( 'Bio-Goods telepítő', admin_url( 'tools.php?page=bg-installer' ), 'manage_options', 'screen:tools_page_bg-installer' ),
+			array( 'Rendelés export', $a( 'bg-export' ), 'edit_shop_orders', 'page:bg-export' ),
+			array( 'Vásárló export', $a( 'bg-export&type=customers' ), 'edit_shop_orders', 'page:bg-export&type=customers' ),
 		) ),
-		array( 'Kapcsolat', 'sos', array(
+		array( 'Felhasználók', 'admin-users', array(
+			array( 'Felhasználók', admin_url( 'users.php' ), 'list_users', array( 'screen:users', 'screen:user-edit', 'screen:user' ) ),
+		), true ),
+		array( 'Rendszer', 'admin-generic', array(
+			array( 'Bio-Goods telepítő', admin_url( 'tools.php?page=bg-installer' ), 'manage_options', 'screen:tools_page_bg-installer' ),
+			array( 'WordPress vezérlőpult', admin_url( 'index.php?bg=wp' ), 'manage_options', '' ),
+		) ),
+		array( 'Kapcsolat', 'format-chat', array(
+			array( 'Újdonságok', $a( 'bg-news' ), 'read', 'page:bg-news' ),
 			array( 'Ügyfélszolgálat', $a( 'bg-help' ), 'read', 'page:bg-help' ),
 			array( 'Profilom', admin_url( 'profile.php' ), 'read', 'screen:profile' ),
-			array( 'Webshop megnyitása', home_url( '/' ), 'read', '' ),
 		) ),
 	);
 	return apply_filters( 'bg_console_nav', $nav );
 }
 
-/** Kapja-e a felhasználó a Bio-Goods Admin sávot (a klasszikus menü helyett). */
+/** Kapja-e a felhasználó a Bio-Goods Admin felületet (a klasszikus WP-menü helyett). */
 function bg_con_enabled() {
 	if ( ! is_admin() || ! current_user_can( 'edit_shop_orders' ) ) {
 		return false;
@@ -104,6 +141,12 @@ function bg_con_enabled() {
 	return ! get_user_meta( get_current_user_id(), 'bg_classic_menu', true );
 }
 
+/** Saját (bg-) oldalon vagyunk-e. */
+function bg_con_is_own_page() {
+	$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	return 0 === strpos( $page, 'bg-' ) && 'bg-installer' !== $page;
+}
+
 function bg_con_is_active( $match ) {
 	if ( ! $match ) {
 		return false;
@@ -111,8 +154,21 @@ function bg_con_is_active( $match ) {
 	$page   = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 	foreach ( (array) $match as $m ) {
-		if ( 0 === strpos( $m, 'page:' ) && $page === substr( $m, 5 ) ) {
-			return true;
+		if ( 0 === strpos( $m, 'page:' ) ) {
+			$parts = explode( '&', substr( $m, 5 ) );
+			if ( $page !== $parts[0] ) {
+				continue;
+			}
+			$ok = true;
+			if ( isset( $parts[1] ) ) {
+				list( $k, $v ) = explode( '=', $parts[1] );
+				$ok            = bg_req( $k ) === $v;
+			} elseif ( 'bg-export' === $page ) {
+				$ok = '' === bg_req( 'type' );
+			}
+			if ( $ok ) {
+				return true;
+			}
 		}
 		if ( 0 === strpos( $m, 'screen:' ) && $screen && $screen->id === substr( $m, 7 ) ) {
 			return true;
@@ -133,29 +189,41 @@ add_action( 'admin_post_bg_con_toggle', function () {
 		$to = admin_url( 'admin.php?page=bg-today' );
 	} else {
 		update_user_meta( $uid, 'bg_classic_menu', 1 );
-		$to = admin_url();
+		$to = admin_url( 'index.php?bg=wp' );
 	}
 	wp_safe_redirect( $to );
 	exit;
 } );
 
-/* A klasszikus nézetben az admin sávon egy gomb vissza a Bio-Goods Adminra. */
+/* Felső sáv: a klasszikus nézetben gomb vissza; a Bio-Goods Adminban csak a lényeg marad. */
 add_action( 'admin_bar_menu', function ( $bar ) {
-	if ( ! is_admin() || ! current_user_can( 'manage_options' ) || bg_con_enabled() ) {
+	if ( ! is_admin() ) {
 		return;
 	}
-	$bar->add_node( array(
-		'id'    => 'bg-console',
-		'title' => 'Bio-Goods Admin',
-		'href'  => wp_nonce_url( admin_url( 'admin-post.php?action=bg_con_toggle' ), 'bg_con_toggle' ),
-	) );
-}, 100 );
+	if ( bg_con_enabled() ) {
+		foreach ( array( 'wp-logo', 'comments', 'new-content', 'updates', 'customize', 'search', 'woocommerce-site-visibility-badge', 'command-palette' ) as $node ) {
+			$bar->remove_node( $node );
+		}
+		$bar->add_node( array( 'id' => 'bg-brand', 'title' => '<span class="bg-brand-mark">BG</span> BIO-GOODS <b>Admin</b>', 'href' => admin_url( 'admin.php?page=bg-today' ), 'meta' => array( 'class' => 'bg-brand' ) ) );
+		return;
+	}
+	if ( current_user_can( 'manage_options' ) && current_user_can( 'edit_shop_orders' ) ) {
+		$bar->add_node( array(
+			'id'    => 'bg-console',
+			'title' => 'Bio-Goods Admin',
+			'href'  => wp_nonce_url( admin_url( 'admin-post.php?action=bg_con_toggle' ), 'bg_con_toggle' ),
+		) );
+	}
+}, 999 );
 
 add_filter( 'admin_body_class', function ( $c ) {
-	return bg_con_enabled() ? $c . ' bg-con' : $c;
+	if ( ! bg_con_enabled() ) {
+		return $c;
+	}
+	return $c . ' bg-con' . ( bg_con_is_own_page() ? ' bg-own' : '' );
 } );
 
-/* ---------- Az oldalsáv kirajzolása ---------- */
+/* ---------- Arculat (a OneMin admin kiosztása, Bio-Goods színekkel) ---------- */
 
 add_action( 'admin_head', function () {
 	if ( ! bg_con_enabled() ) {
@@ -163,83 +231,161 @@ add_action( 'admin_head', function () {
 	}
 	?>
 	<style id="bg-con-css">
+		:root{--bg-yellow:#E3AF00;--bg-black:#161615;--bg-red:#B30024;--bg-red-2:#D4002B;--bg-cream:#F5F0E6;--bg-line:#ECE7DD;--bg-muted:#6B6E73;--bg-page:#F7F6F3;--bg-radius:16px}
+		body.bg-con{background:var(--bg-page)}
 		body.bg-con #adminmenumain{display:none}
-		body.bg-con #wpcontent,body.bg-con #wpfooter{margin-left:248px}
-		body.bg-con #wpbody-content{padding-bottom:40px}
-		.bg-side{position:fixed;top:32px;bottom:0;left:0;width:248px;background:#fff;border-right:1px solid #e7e2d8;z-index:9990;display:flex;flex-direction:column;font-size:13px}
-		.bg-side__brand{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#161615;color:#F5F0E6;text-decoration:none}
-		.bg-side__brand:hover,.bg-side__brand:focus{color:#E3AF00}
-		.bg-side__brand b{display:block;font-size:14px;color:#E3AF00;line-height:1.2}
-		.bg-side__brand small{display:block;opacity:.75;font-size:11px}
-		.bg-side__logo{width:32px;height:32px;border-radius:8px;background:#E3AF00;color:#161615;display:grid;place-items:center;font-weight:800}
-		.bg-side__nav{flex:1;overflow-y:auto;padding:10px 8px}
-		.bg-side a.bg-side__link,.bg-side summary{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:#1d2327;text-decoration:none;cursor:pointer;font-weight:600;list-style:none;line-height:1.3}
+		body.bg-con #wpcontent,body.bg-con #wpfooter{margin-left:250px}
+		body.bg-con #wpcontent{padding-left:0}
+		body.bg-con #wpbody-content{padding-bottom:48px}
+		body.bg-con #wpfooter{display:none}
+
+		/* felső sáv */
+		body.bg-con #wpadminbar{background:var(--bg-black)}
+		body.bg-con #wpadminbar .ab-item,body.bg-con #wpadminbar a.ab-item,body.bg-con #wpadminbar>#wp-toolbar span.ab-label{color:#F5F0E6}
+		body.bg-con #wpadminbar #wp-admin-bar-site-name>.ab-item:before{color:#F5F0E6}
+		body.bg-con #wpadminbar #wp-admin-bar-bg-brand{position:absolute;left:50%;transform:translateX(-50%)}
+		body.bg-con #wpadminbar #wp-admin-bar-bg-brand>.ab-item{font-weight:800;letter-spacing:.08em;color:#fff;display:flex;align-items:center;gap:8px}
+		body.bg-con #wpadminbar #wp-admin-bar-bg-brand b{color:var(--bg-yellow);font-weight:600;letter-spacing:0;margin-left:2px}
+		body.bg-con #wpadminbar .bg-brand-mark{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--bg-yellow);color:var(--bg-black);font-size:11px;letter-spacing:0}
+
+		/* oldalsáv */
+		.bg-side{position:fixed;top:32px;bottom:0;left:0;width:250px;background:#fff;border-right:1px solid var(--bg-line);z-index:9990;display:flex;flex-direction:column;font-size:13px}
+		.bg-side__brand{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg-black);color:#F5F0E6;text-decoration:none;border-top:1px solid #2a2a28}
+		.bg-side__brand:hover,.bg-side__brand:focus{color:#fff}
+		.bg-side__brand b{display:block;font-size:13px;color:#fff;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+		.bg-side__brand small{display:block;color:#bdb7aa;font-size:11px}
+		.bg-side__logo{flex:0 0 30px;width:30px;height:30px;border-radius:8px;background:var(--bg-yellow);color:var(--bg-black);display:grid;place-items:center;font-weight:800;font-size:12px}
+		.bg-side__nav{flex:1;overflow-y:auto;padding:12px 10px 16px;scrollbar-width:thin}
+		.bg-side a.bg-side__link,.bg-side summary{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;color:#1d2327;text-decoration:none;cursor:pointer;font-weight:600;list-style:none;line-height:1.3;margin:1px 0}
 		.bg-side summary::-webkit-details-marker{display:none}
-		.bg-side summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid #8c8f94;border-bottom:2px solid #8c8f94;transform:rotate(45deg);transition:transform .15s}
+		.bg-side summary::after{content:"";margin-left:auto;width:6px;height:6px;border-right:1.6px solid #8c8f94;border-bottom:1.6px solid #8c8f94;transform:rotate(45deg);transition:transform .15s;margin-right:4px}
 		.bg-side details[open]>summary::after{transform:rotate(-135deg)}
-		.bg-side .dashicons{font-size:18px;width:18px;height:18px;color:#646970}
-		.bg-side a.bg-side__link:hover,.bg-side summary:hover{background:#F5F0E6}
-		.bg-side a.bg-side__sub{display:block;padding:6px 10px 6px 38px;border-radius:8px;color:#3c434a;text-decoration:none;margin:1px 0}
-		.bg-side a.bg-side__sub:hover{background:#F5F0E6;color:#1d2327}
-		.bg-side a.is-active{background:#E3AF00!important;color:#161615!important;font-weight:700}
-		.bg-side a.is-active .dashicons{color:#161615}
-		.bg-side details.is-open>summary{color:#B30024}
-		.bg-side__foot{border-top:1px solid #e7e2d8;padding:10px 16px;color:#646970;font-size:11px;display:flex;justify-content:space-between;gap:8px;align-items:center}
-		.bg-side__foot a{color:#646970}
+		.bg-side .dashicons{font-size:17px;width:17px;height:17px;color:#50575e}
+		.bg-side a.bg-side__link:hover,.bg-side summary:hover{background:var(--bg-cream)}
+		.bg-side details>div{padding:2px 0 6px}
+		.bg-side a.bg-side__sub{display:block;padding:6px 10px 6px 37px;border-radius:10px;color:#3c434a;text-decoration:none;margin:1px 0;font-size:12.5px}
+		.bg-side a.bg-side__sub:hover{background:var(--bg-cream);color:#1d2327}
+		.bg-side a.is-active{background:var(--bg-yellow)!important;color:var(--bg-black)!important;font-weight:700}
+		.bg-side a.is-active .dashicons{color:var(--bg-black)}
+		.bg-side details.is-open>summary,.bg-side details.is-open>summary .dashicons{color:var(--bg-red)}
+		.bg-side__foot{border-top:1px solid var(--bg-line);padding:10px 16px;color:var(--bg-muted);font-size:11px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+		.bg-side__foot a{color:var(--bg-muted)}
 		@media screen and (max-width:782px){
 			body.bg-con #wpcontent,body.bg-con #wpfooter{margin-left:0}
 			.bg-side{top:46px;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.25)}
 			body.bg-side-open .bg-side{transform:none}
 			.bg-side-toggle{display:inline-flex!important}
+			body.bg-con #wpadminbar #wp-admin-bar-bg-brand{display:none}
 		}
-		.bg-side-toggle{display:none;position:fixed;left:10px;bottom:14px;z-index:9991;background:#161615;color:#E3AF00;border:0;border-radius:24px;padding:10px 16px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+		.bg-side-toggle{display:none;position:fixed;left:12px;bottom:14px;z-index:9991;background:var(--bg-black);color:var(--bg-yellow);border:0;border-radius:24px;padding:10px 16px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 		@media print{.bg-side,.bg-side-toggle{display:none!important}body.bg-con #wpcontent{margin-left:0!important}}
 
-		/* közös komponensek a nézetekhez */
-		.bg-c{max-width:1240px}
-		.bg-c h1{font-size:24px;font-weight:700;margin:6px 0 2px}
-		.bg-c .bg-lead{color:#646970;margin:0 0 16px}
-		.bg-c .bg-panel{background:#fff;border:1px solid #e7e2d8;border-radius:12px;padding:16px;margin:0 0 16px}
+		/* saját oldalak: a WordPress figyelmeztetései nem kellenek a munkafelületen */
+		body.bg-own #wpbody-content>.notice,body.bg-own #wpbody-content>.update-nag,body.bg-own .bg-c>.notice,body.bg-own .bg-c>.update-nag,body.bg-own .bg-c .bg-head~.notice,body.bg-own .wrap>.notice:not(.bg-keep),body.bg-own .update-nag{display:none!important}
+		body.bg-own #screen-meta-links{display:none}
+
+		/* tartalom: középre zárt oszlop, kártyák */
+		.bg-c{max-width:1180px;margin:28px auto 0!important;padding:0 28px!important;color:#1d2327;font-size:13px}
+		.bg-c.bg-narrow{max-width:900px}
+		.bg-c .bg-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+		.bg-c h1{font-size:24px;line-height:1.2;font-weight:700;margin:0 0 4px;padding:0}
+		.bg-c .bg-lead{color:var(--bg-muted);margin:0;font-size:13px}
+		.bg-c h2{font-size:15px;font-weight:700;margin:0 0 12px}
+		.bg-c .bg-panel,.bg-c .bg-tile,.bg-c .bg-list,.bg-c .bg-cat-card{background:#fff;border:1px solid var(--bg-line);border-radius:var(--bg-radius);box-shadow:0 1px 2px rgba(22,22,21,.04)}
+		.bg-c .bg-panel{padding:18px 20px;margin:0 0 16px}
+		.bg-c .bg-panel.bg-filter{background:linear-gradient(100deg,#fff 55%,#FFF6DD 100%)}
 		.bg-c .bg-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
-		.bg-c .bg-row label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:12px;color:#3c434a}
-		.bg-c .bg-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-		.bg-c .bg-chip{display:inline-block;padding:4px 12px;border-radius:999px;border:1px solid #dcdcde;background:#fff;color:#1d2327;text-decoration:none;font-size:12px}
-		.bg-c .bg-chip:hover{border-color:#E3AF00}
-		.bg-c .bg-chip.is-on{background:#161615;border-color:#161615;color:#E3AF00}
-		.bg-c .bg-list{background:#fff;border:1px solid #e7e2d8;border-radius:12px;overflow:hidden}
-		.bg-c .bg-list__head{padding:10px 16px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#646970;border-bottom:1px solid #f0ece4}
-		.bg-c .bg-ord{display:grid;grid-template-columns:56px minmax(140px,1.2fr) minmax(180px,2fr) 130px 90px minmax(140px,1fr) 110px 110px;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid #f0ece4;border-left:4px solid #E3AF00;text-decoration:none;color:#1d2327}
-		.bg-c .bg-ord:hover{background:#FBF8F2}
+		.bg-c .bg-row label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:11.5px;color:#50575e}
+		.bg-c input[type=date],.bg-c input[type=search],.bg-c input[type=text],.bg-c input[type=number],.bg-c select{background:#F4F3F0;border:1px solid transparent;border-radius:10px;min-height:36px;padding:0 10px;font-size:13px;box-shadow:none;color:#1d2327}
+		.bg-c select{padding-right:28px}
+		.bg-c input:focus,.bg-c select:focus{border-color:var(--bg-yellow);box-shadow:0 0 0 2px rgba(227,175,0,.25);outline:0;background:#fff}
+		.bg-c .button{border-radius:10px;min-height:36px;line-height:34px;padding:0 14px;border-color:#dcdcde;background:#fff;color:#1d2327;font-weight:600}
+		.bg-c .button:hover{border-color:var(--bg-yellow);color:#1d2327;background:#fff}
+		.bg-c .button-primary,.bg-c .button.button-primary{background:var(--bg-red);border-color:var(--bg-red);color:#fff}
+		.bg-c .button-primary:hover,.bg-c .button.button-primary:hover,.bg-c .button-primary:focus{background:var(--bg-red-2);border-color:var(--bg-red-2);color:#fff}
+		.bg-c .button-small{min-height:28px;line-height:26px;padding:0 10px;font-size:12px}
+		.bg-c .bg-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+		.bg-c .bg-chip{display:inline-block;padding:4px 12px;border-radius:999px;border:1px solid #e2ddd2;background:#fff;color:#1d2327;text-decoration:none;font-size:12px;font-weight:600}
+		.bg-c .bg-chip:hover{border-color:var(--bg-red);color:var(--bg-red)}
+		.bg-c .bg-chip.is-on{background:var(--bg-red);border-color:var(--bg-red);color:#fff}
+		.bg-c .bg-seg{display:inline-flex;background:#F4F3F0;border-radius:10px;padding:3px;gap:2px}
+		.bg-c .bg-seg a{padding:5px 12px;border-radius:8px;text-decoration:none;color:#3c434a;font-weight:600;font-size:12px}
+		.bg-c .bg-seg a.is-on{background:var(--bg-red);color:#fff}
+		.bg-c .bg-seg-l{font-size:11.5px;font-weight:600;color:#50575e;margin-left:6px}
+		.bg-c table.bg-kv th{width:220px;text-transform:none;letter-spacing:0;font-size:12.5px;background:transparent;color:#50575e}
+		.bg-c .bg-list{overflow:hidden}
+		.bg-c .bg-list__head{padding:12px 18px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--bg-muted);border-bottom:1px solid #f1ede5;font-weight:600}
+		.bg-c .bg-ord{display:grid;grid-template-columns:52px minmax(140px,1.2fr) minmax(180px,2fr) 128px 84px minmax(140px,1fr) 118px 100px;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid #f3efe8;border-left:4px solid var(--bg-yellow);text-decoration:none;color:#1d2327}
+		.bg-c .bg-ord:last-child{border-bottom:0}
+		.bg-c .bg-ord:hover{background:#FCFAF5}
 		.bg-c .bg-ord.st-completed{border-left-color:#2e7d32}
-		.bg-c .bg-ord.st-on-hold{border-left-color:#B30024}
-		.bg-c .bg-ord.st-cancelled,.bg-c .bg-ord.st-refunded,.bg-c .bg-ord.st-failed{border-left-color:#8c8f94;opacity:.7}
-		.bg-c .bg-ord__no{font-weight:800;background:#F5F0E6;border-radius:8px;text-align:center;padding:6px 0}
-		.bg-c .bg-ord__sum{text-align:right;font-weight:800;white-space:nowrap}
-		.bg-c .bg-pill{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;background:#f0f0f1;color:#3c434a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-		.bg-c .bg-pill.ok{background:#e6f4ea;color:#1e6b2a}.bg-c .bg-pill.warn{background:#fff4d6;color:#7a5a00}.bg-c .bg-pill.bad{background:#fbe9eb;color:#8a0019}
-		.bg-c .bg-muted{color:#646970}
-		.bg-c .bg-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 16px}
-		.bg-c .bg-tile{background:#fff;border:1px solid #e7e2d8;border-radius:12px;padding:14px 16px}
-		.bg-c .bg-tile small{display:block;color:#646970;font-weight:600}
-		.bg-c .bg-tile b{display:block;font-size:22px;margin-top:4px}
+		.bg-c .bg-ord.st-on-hold,.bg-c .bg-ord.st-pending{border-left-color:var(--bg-red)}
+		.bg-c .bg-ord.st-cancelled,.bg-c .bg-ord.st-refunded,.bg-c .bg-ord.st-failed{border-left-color:#a7aaad;opacity:.65}
+		.bg-c .bg-ord__no{font-weight:800;background:var(--bg-cream);border-radius:10px;text-align:center;padding:7px 0}
+		.bg-c .bg-ord__sum{text-align:right;font-weight:800;white-space:nowrap;font-size:14px}
+		.bg-c .bg-pill{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:#F1EFEA;color:#3c434a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+		.bg-c .bg-pill.ok{background:#E7F4EA;color:#1e6b2a}.bg-c .bg-pill.warn{background:#FFF3D1;color:#7a5a00}.bg-c .bg-pill.bad{background:#FBE7EA;color:#8a0019}
+		.bg-c .bg-muted{color:var(--bg-muted)}
+		.bg-c .bg-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:0 0 16px}
+		.bg-c .bg-tile{padding:16px 18px}
+		.bg-c .bg-tile small{display:block;color:var(--bg-muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+		.bg-c .bg-tile b{display:block;font-size:24px;margin-top:6px;font-weight:800;letter-spacing:-.01em}
 		.bg-c .bg-grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}
-		@media (max-width:1100px){.bg-c .bg-grid2{grid-template-columns:1fr}.bg-c .bg-ord{grid-template-columns:48px 1fr 1fr;row-gap:4px}.bg-c .bg-ord>*:nth-child(n+4){font-size:12px}}
+		.bg-c .bg-grid2.even{grid-template-columns:1fr 1fr}
+		.bg-c .bg-grid-side{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+		@media (max-width:1100px){.bg-c .bg-grid2,.bg-c .bg-grid2.even,.bg-c .bg-grid-side{grid-template-columns:1fr}.bg-c .bg-ord{grid-template-columns:48px 1fr 1fr;row-gap:4px}.bg-c .bg-ord>*:nth-child(n+4){font-size:12px}}
 		.bg-c table.bg-t{width:100%;border-collapse:collapse;background:#fff}
-		.bg-c table.bg-t th,.bg-c table.bg-t td{padding:8px 10px;border-bottom:1px solid #f0ece4;text-align:left;vertical-align:middle}
-		.bg-c table.bg-t th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#646970;background:#FBF8F2}
+		.bg-c table.bg-t th,.bg-c table.bg-t td{padding:9px 12px;border-bottom:1px solid #f3efe8;text-align:left;vertical-align:middle}
+		.bg-c table.bg-t tr:last-child td{border-bottom:0}
+		.bg-c table.bg-t th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--bg-muted);font-weight:600;background:#FBFAF7}
 		.bg-c table.bg-t td.num,.bg-c table.bg-t th.num{text-align:right;white-space:nowrap}
-		.bg-c table.bg-t tr.bg-cat td{background:#161615;color:#F5F0E6;font-weight:700}
+		.bg-c table.bg-t tfoot td{font-weight:800;background:#FBFAF7;border-top:1px solid var(--bg-line)}
+		.bg-c table.bg-t tr.bg-cat td{background:var(--bg-black);color:#F5F0E6;font-weight:700}
 		.bg-c table.bg-t tr.is-off td{opacity:.55}
-		.bg-c .bg-bars{display:flex;align-items:flex-end;gap:3px;height:180px;padding-top:10px}
-		.bg-c .bg-bars div{flex:1;background:#E3AF00;border-radius:4px 4px 0 0;min-height:2px;position:relative}
-		.bg-c .bg-bars div:hover{background:#B30024}
-		.bg-c .bg-hbar{height:8px;background:#F5F0E6;border-radius:4px;overflow:hidden;margin-top:4px}
-		.bg-c .bg-hbar i{display:block;height:100%;background:#E3AF00}
-		.bg-c .bg-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-		.bg-c .bg-cat-card{background:#fff;border:1px solid #e7e2d8;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+		.bg-c .bg-panel>table.bg-t{margin:0 -20px -18px;width:calc(100% + 40px)}
+		.bg-c .bg-panel>table.bg-t th:first-child,.bg-c .bg-panel>table.bg-t td:first-child{padding-left:20px}
+		.bg-c .bg-panel>table.bg-t th:last-child,.bg-c .bg-panel>table.bg-t td:last-child{padding-right:20px}
+		.bg-c .bg-panel__head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+		.bg-c .bg-panel__head h2{margin:0}
+		/* oszlopdiagram */
+		.bg-c .bg-vchart{display:flex;gap:10px;height:220px;padding:6px 0 0}
+		.bg-c .bg-vchart__axis{display:flex;flex-direction:column;justify-content:space-between;font-size:10px;color:var(--bg-muted);text-align:right;padding-bottom:22px;min-width:38px}
+		.bg-c .bg-vchart__plot{flex:1;display:flex;align-items:flex-end;gap:4px;border-left:1px solid var(--bg-line);border-bottom:1px solid var(--bg-line);position:relative;background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#f3efe8 calc(25% - 1px),#f3efe8 25%)}
+		.bg-c .bg-vchart__col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;position:relative}
+		.bg-c .bg-vchart__bar{width:min(46px,80%);background:var(--bg-yellow);border-radius:6px 6px 0 0;min-height:2px;transition:background .15s}
+		.bg-c .bg-vchart__col:hover .bg-vchart__bar,.bg-c .bg-vchart__col.is-on .bg-vchart__bar{background:var(--bg-red)}
+		.bg-c .bg-vchart__lbl{position:absolute;bottom:-20px;font-size:10px;color:var(--bg-muted);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+		.bg-c .bg-vchart a.bg-vchart__col{text-decoration:none}
+		/* vízszintes oszlopok */
+		.bg-c .bg-hrow{display:grid;grid-template-columns:minmax(120px,220px) 1fr 110px;gap:10px;align-items:center;margin:0 0 8px;font-size:12.5px}
+		.bg-c .bg-hrow span:first-child{text-align:right;color:#3c434a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+		.bg-c .bg-hrow i{display:block;height:16px;background:var(--bg-red);border-radius:0 6px 6px 0;min-width:2px}
+		.bg-c .bg-hrow b{text-align:right;white-space:nowrap}
+		.bg-c .bg-hbar{height:8px;background:var(--bg-cream);border-radius:4px;overflow:hidden;margin-top:5px}
+		.bg-c .bg-hbar i{display:block;height:100%;background:var(--bg-yellow)}
+		/* hőtérkép */
+		.bg-c .bg-heat{overflow-x:auto}
+		.bg-c .bg-heat table{border-collapse:separate;border-spacing:3px;width:100%}
+		.bg-c .bg-heat th{font-size:10.5px;color:var(--bg-muted);font-weight:600;padding:4px 6px;white-space:nowrap}
+		.bg-c .bg-heat th.row{text-align:left;color:#1d2327;font-size:12px;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+		.bg-c .bg-heat td{height:30px;min-width:36px;border-radius:6px;background:#F4F3F0;text-align:center;font-size:11px;font-weight:700;color:#1d2327}
+		.bg-c .bg-heat td.sum,.bg-c .bg-heat th.sum{background:transparent;text-align:right;font-weight:800}
+		.bg-c .bg-heat-legend{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:var(--bg-muted)}
+		.bg-c .bg-heat-legend i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#F4F3F0,#FBE3A0,#E3AF00,#D4002B)}
+		.bg-c .bg-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+		.bg-c .bg-cat-card{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
 		.bg-c .bg-cat-card h3{margin:0;font-size:15px}
-		.bg-c .bg-pager{display:flex;gap:8px;align-items:center;justify-content:center;margin:14px 0}
-		.bg-c input.bg-num{width:90px}
+		.bg-c .bg-cat-card h3 a{color:#1d2327;text-decoration:none}
+		.bg-c .bg-pager{display:flex;gap:8px;align-items:center;justify-content:center;margin:16px 0}
+		.bg-c input.bg-num{width:92px;text-align:right}
+		.bg-c .bg-msg{background:#E7F4EA;border-radius:12px;padding:10px 14px;margin:0 0 14px;color:#1e6b2a;font-weight:600}
+		.bg-c .bg-note{background:#FFF6DD;border-radius:12px;padding:10px 14px;margin:0 0 14px;color:#5c4400}
+		.bg-c .bg-empty{padding:28px;text-align:center;color:var(--bg-muted)}
+		.bg-c .bg-hero{border-radius:20px;padding:24px 28px;background:linear-gradient(115deg,var(--bg-black) 0%,#3a2f12 60%,var(--bg-yellow) 140%);color:#fff;margin:0 0 18px}
+		.bg-c .bg-hero h1{color:#fff}
+		.bg-c .bg-hero .bg-lead{color:#e9e2d0}
+		/* a régi (Mai nap, Járatlista) nézetek a saját sávval is rendben legyenek */
+		body.bg-own .wrap.bg-adm{max-width:1180px;margin:28px auto 0;padding:0 28px}
 	</style>
 	<?php
 } );
@@ -250,7 +396,7 @@ add_action( 'in_admin_header', function () {
 	}
 	$user = wp_get_current_user();
 	echo '<aside class="bg-side" aria-label="Bio-Goods Admin menü">';
-	echo '<a class="bg-side__brand" href="' . esc_url( admin_url( 'admin.php?page=bg-today' ) ) . '"><span class="bg-side__logo">BG</span><span><b>Bio-Goods Admin</b><small>' . esc_html( $user->display_name ) . '</small></span></a>';
+	echo '<a class="bg-side__brand" href="' . esc_url( admin_url( 'admin.php?page=bg-today' ) ) . '"><span class="bg-side__logo">BG</span><span><b>Bio-Goods Mangalica</b><small>' . esc_html( $user->display_name ) . '</small></span></a>';
 	echo '<nav class="bg-side__nav">';
 	foreach ( bg_con_nav() as $group ) {
 		list( $label, $icon, $items ) = $group;
@@ -271,22 +417,22 @@ add_action( 'in_admin_header', function () {
 		foreach ( $items as $i ) {
 			$open = $open || bg_con_is_active( $i[3] );
 		}
-		echo '<details' . ( $open ? ' open class="is-open"' : '' ) . '><summary>' . $ico . esc_html( $label ) . '</summary>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		echo '<details' . ( $open ? ' open class="is-open"' : '' ) . '><summary>' . $ico . esc_html( $label ) . '</summary><div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		foreach ( $items as $i ) {
-			$act  = bg_con_is_active( $i[3] );
-			$ext  = 0 !== strpos( $i[1], admin_url() );
+			$act = bg_con_is_active( $i[3] );
+			$ext = 0 !== strpos( $i[1], admin_url() );
 			echo '<a class="bg-side__sub' . ( $act ? ' is-active' : '' ) . '" href="' . esc_url( $i[1] ) . '"' . ( $act ? ' aria-current="page"' : '' ) . ( $ext ? ' target="_blank" rel="noopener"' : '' ) . '>' . esc_html( $i[0] ) . '</a>';
 		}
-		echo '</details>';
+		echo '</div></details>';
 	}
-	echo '</nav><div class="bg-side__foot"><span>bg-core ' . esc_html( BG_CORE_VERSION ) . '</span>';
+	echo '</nav><div class="bg-side__foot"><a href="' . esc_url( home_url( '/' ) ) . '" target="_blank" rel="noopener">Webshop ↗</a><span>v' . esc_html( BG_CORE_VERSION ) . '</span>';
 	if ( current_user_can( 'manage_options' ) ) {
-		echo '<a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=bg_con_toggle' ), 'bg_con_toggle' ) ) . '">Klasszikus WP-menü</a>';
+		echo '<a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=bg_con_toggle' ), 'bg_con_toggle' ) ) . '">Klasszikus menü</a>';
 	}
 	echo '</div></aside><button type="button" class="bg-side-toggle" onclick="document.body.classList.toggle(\'bg-side-open\')">☰ Menü</button>';
 } );
 
-/* Bejelentkezés után az adminisztrátor is a Mai napra érkezzen, ha a Bio-Goods Admint használja. */
+/* Bejelentkezés után az adminisztrátor is a Vezérlőpultra (Mai nap) érkezzen; a WP vezérlőpult a ?bg=wp címen marad elérhető. */
 add_action( 'load-index.php', function () {
 	if ( bg_con_enabled() && current_user_can( 'manage_options' ) && empty( $_GET ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 		wp_safe_redirect( admin_url( 'admin.php?page=bg-today' ) );
@@ -418,12 +564,12 @@ function bg_con_match( WC_Order $o, $q ) {
 	return false !== mb_stripos( $hay, $q );
 }
 
-function bg_con_head( $title, $lead = '', $actions = '' ) {
-	echo '<div class="wrap bg-c"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h1>' . esc_html( $title ) . '</h1>';
+function bg_con_head( $title, $lead = '', $actions = '', $narrow = false ) {
+	echo '<div class="wrap bg-c' . ( $narrow ? ' bg-narrow' : '' ) . '"><div class="bg-head"><div><h1>' . esc_html( $title ) . '</h1>';
 	if ( $lead ) {
 		echo '<p class="bg-lead">' . esc_html( $lead ) . '</p>';
 	}
-	echo '</div><div class="bg-row">' . $actions . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- a hívó escapel
+	echo '</div><div class="bg-row">' . $actions . '</div></div><hr class="wp-header-end" style="display:none">'; // phpcs:ignore WordPress.Security.EscapeOutput -- a hívó escapel
 }
 
 /* ---------- Rendelések: Friss rendelések ---------- */
@@ -450,7 +596,7 @@ function bg_con_fresh() {
 
 	bg_con_head( 'Friss rendelések', 'A mai rendelések, ahogy beérkeznek. Az oldal percenként frissül.', '<a class="button" href="' . esc_url( admin_url( 'admin.php?page=bg-orders' ) ) . '">Összes rendelés</a>' );
 	echo '<div class="bg-tiles"><div class="bg-tile"><small>Mai rendelés</small><b>' . count( $valid ) . '</b></div><div class="bg-tile"><small>Feldolgozásra vár</small><b>' . (int) $new . '</b></div><div class="bg-tile"><small>Mai forgalom</small><b>' . esc_html( BG_Delivery::ft( $sum ) ) . '</b></div><div class="bg-tile"><small>Átlagos kosár</small><b>' . esc_html( BG_Delivery::ft( $valid ? $sum / count( $valid ) : 0 ) ) . '</b></div></div>';
-	echo '<form method="get" class="bg-panel bg-row"><input type="hidden" name="page" value="bg-fresh"><label style="flex:1">Keresés<input type="search" name="q" value="' . esc_attr( $q ) . '" placeholder="Név, telefonszám, település, rendelésszám, kupon…" style="width:100%"></label><button class="button button-primary">Keresés</button></form>';
+	echo '<form method="get" class="bg-panel bg-filter bg-row"><input type="hidden" name="page" value="bg-fresh"><label style="flex:1">Keresés<input type="search" name="q" value="' . esc_attr( $q ) . '" placeholder="Név, telefonszám, település, rendelésszám, kupon…" style="width:100%"></label><button class="button button-primary">Keresés</button></form>';
 	echo '<div class="bg-list"><div class="bg-list__head">Ma beérkezett · ' . count( $list ) . '</div>';
 	if ( ! $list ) {
 		echo '<p style="padding:16px" class="bg-muted">Ma még nincs rendelés' . ( $q ? ' ezzel a kereséssel' : '' ) . '.</p>';
@@ -521,7 +667,7 @@ function bg_con_orders() {
 	$csv    = wp_nonce_url( add_query_arg( array_merge( $f, array( 'action' => 'bg_con_orders_csv' ) ), admin_url( 'admin-post.php' ) ), 'bg_con_csv' );
 
 	bg_con_head( 'Összes rendelés', count( $orders ) . ' találat a jelenlegi szűrőkkel · ' . BG_Delivery::ft( $sum ) . ' (lemondott és sikertelen nélkül)', '<a class="button" href="' . esc_url( $csv ) . '">CSV export</a>' );
-	echo '<form method="get" class="bg-panel"><input type="hidden" name="page" value="bg-orders"><div class="bg-row">';
+	echo '<form method="get" class="bg-panel bg-filter"><input type="hidden" name="page" value="bg-orders"><div class="bg-row">';
 	echo '<label>Dátum szerint<select name="by"><option value="created">Leadás napja</option><option value="day"' . selected( $f['by'], 'day', false ) . '>Kiszállítás / átvétel napja</option></select></label>';
 	echo '<label>Időpont (tól)<input type="date" name="from" value="' . esc_attr( $f['from'] ) . '"></label>';
 	echo '<label>Időpont (ig)<input type="date" name="to" value="' . esc_attr( $f['to'] ) . '"></label>';
@@ -725,11 +871,11 @@ function bg_con_stock() {
 	}
 	ksort( $groups );
 
-	bg_con_head( 'Eladható mennyiség', 'Készlet, ár, akciós ár, aktív és kiemelt állapot egy táblában. Ha a készletkövetés be van kapcsolva és a készlet 0, a termék „Elfogyott” lesz, és nem rendelhető.' );
+	bg_con_head( 'Eladható mennyiség', 'Készlet, ár, akciós ár, ÁFA-kulcs, aktív és kiemelt állapot egy táblában. Ha a készletkövetés be van kapcsolva és a készlet 0, a termék „Elfogyott” lesz, és nem rendelhető.' );
 	if ( $msg ) {
-		echo '<div class="notice notice-success"><p>' . esc_html( $msg ) . '</p></div>';
+		echo '<div class="bg-msg">' . esc_html( $msg ) . '</div>';
 	}
-	echo '<form method="get" class="bg-panel bg-row"><input type="hidden" name="page" value="bg-stock"><label>Kategória<select name="cat"><option value="0">Mind</option>';
+	echo '<form method="get" class="bg-panel bg-filter bg-row"><input type="hidden" name="page" value="bg-stock"><label>Kategória<select name="cat"><option value="0">Mind</option>';
 	foreach ( get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) ) as $t ) {
 		echo '<option value="' . (int) $t->term_id . '"' . selected( $cat, $t->term_id, false ) . '>' . esc_html( $t->name ) . '</option>';
 	}
@@ -742,9 +888,9 @@ function bg_con_stock() {
 	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 	wp_nonce_field( 'bg_con_stock' );
 	echo '<input type="hidden" name="action" value="bg_con_stock"><input type="hidden" name="back" value="' . esc_attr( add_query_arg( array( 'page' => 'bg-stock', 'cat' => $cat, 'q' => $q, 'tracked' => $tracked ? 1 : null ), admin_url( 'admin.php' ) ) ) . '">';
-	echo '<table class="bg-t"><thead><tr><th>Termék</th><th>Aktív</th><th>Kiemelt</th><th class="num">Ár (Ft)</th><th class="num">Akciós ár (Ft)</th><th>Készletkövetés</th><th class="num">Eladható mennyiség</th><th>Állapot</th></tr></thead><tbody>';
+	echo '<table class="bg-t"><thead><tr><th>Termék</th><th>Aktív</th><th>Kiemelt</th><th class="num">Ár (Ft)</th><th class="num">Akciós ár (Ft)</th><th>ÁFA</th><th>Készletkövetés</th><th class="num">Eladható mennyiség</th><th>Állapot</th></tr></thead><tbody>';
 	foreach ( $groups as $gname => $items ) {
-		echo '<tr class="bg-cat"><td colspan="8">' . esc_html( $gname ) . ' (' . count( $items ) . ')</td></tr>';
+		echo '<tr class="bg-cat"><td colspan="9">' . esc_html( $gname ) . ' (' . count( $items ) . ')</td></tr>';
 		foreach ( $items as $p ) {
 			$id     = $p->get_id();
 			$active = 'publish' === $p->get_status();
@@ -758,13 +904,19 @@ function bg_con_stock() {
 			} else {
 				echo '<td class="num" colspan="2"><span class="bg-muted">változatos termék: a termékoldalon</span></td>';
 			}
+			$vat = function_exists( 'bg_vat_for_product' ) ? bg_vat_for_product( $id ) : null;
+			echo '<td><select name="vat[' . (int) $id . ']" aria-label="ÁFA-kulcs" style="min-width:96px"><option value="">' . esc_html( $vat && '' === (string) get_post_meta( $id, '_bg_vat', true ) ? ( 'utalvany' === $vat['key'] ? 'Auto (Utalvány)' : 'Kat. (' . bg_vat_label( $vat ) . ')' ) : 'Kategória szerint' ) . '</option>';
+			foreach ( function_exists( 'bg_vat_choices' ) ? bg_vat_choices() : array() as $vk => $vl ) {
+				echo '<option value="' . esc_attr( $vk ) . '"' . selected( (string) get_post_meta( $id, '_bg_vat', true ), (string) $vk, false ) . '>' . esc_html( 'utalvany' === $vk ? 'Utalvány' : $vl ) . '</option>';
+			}
+			echo '</select></td>';
 			echo '<td><input type="checkbox" name="manage[' . (int) $id . ']" value="1"' . checked( $p->get_manage_stock(), true, false ) . ' aria-label="Készletkövetés"></td>';
 			echo '<td class="num"><input class="bg-num" type="number" step="1" name="stock[' . (int) $id . ']" value="' . esc_attr( null === $p->get_stock_quantity() ? '' : (string) $p->get_stock_quantity() ) . '" placeholder="∞"></td>';
 			$st = $p->get_stock_status();
 			echo '<td><span class="bg-pill ' . ( 'instock' === $st ? 'ok' : ( 'outofstock' === $st ? 'bad' : 'warn' ) ) . '">' . esc_html( wc_get_stock_html( $p ) ? wp_strip_all_tags( wc_get_stock_html( $p ) ) : ( 'instock' === $st ? 'Készleten' : 'Elfogyott' ) ) . '</span></td></tr>';
 		}
 	}
-	echo '</tbody></table><p style="position:sticky;bottom:0;background:#f0f0f1;padding:12px 0;margin:0">';
+	echo '</tbody></table><p style="position:sticky;bottom:0;background:#F7F6F3;border-top:1px solid #e7e2d8;padding:12px 0;margin:0;z-index:2">';
 	submit_button( 'Változások mentése', 'primary', 'submit', false );
 	echo ' <span class="bg-muted">Csak a megváltozott mezőket menti.</span></p></form></div>';
 }
@@ -812,6 +964,18 @@ add_action( 'admin_post_bg_con_stock', function () {
 				$dirty = true;
 			}
 		}
+		if ( isset( $post['vat'][ $id ] ) && function_exists( 'bg_vat_choices' ) ) {
+			$vat = sanitize_key( (string) $post['vat'][ $id ] );
+			$vat = isset( bg_vat_choices()[ $vat ] ) ? $vat : '';
+			if ( $vat !== (string) $p->get_meta( '_bg_vat' ) ) {
+				if ( '' === $vat ) {
+					$p->delete_meta_data( '_bg_vat' );
+				} else {
+					$p->update_meta_data( '_bg_vat', $vat );
+				}
+				$dirty = true;
+			}
+		}
 		$manage = ! empty( $post['manage'][ $id ] );
 		if ( $manage !== (bool) $p->get_manage_stock() ) {
 			$p->set_manage_stock( $manage );
@@ -838,126 +1002,6 @@ add_action( 'admin_post_bg_con_stock', function () {
 	wp_safe_redirect( $back );
 	exit;
 } );
-
-/* ---------- Statisztikák ---------- */
-
-function bg_con_stats() {
-	if ( ! current_user_can( 'view_woocommerce_reports' ) ) {
-		wp_die( 'Nincs jogosultság.' );
-	}
-	list( $from, $to ) = bg_con_range( 'month' );
-	$by     = 'day' === bg_req( 'by' ) ? 'day' : 'created';
-	$orders = bg_con_orders_between( $from, $to, $by, array( 'processing', 'on-hold', 'completed' ) );
-
-	$gross    = 0.0;
-	$daily    = array();
-	$by_pm    = array();
-	$by_town  = array();
-	$products = array();
-	$vat      = array();
-	$emails   = array();
-	$d        = new DateTimeImmutable( $from, bg_con_tz() );
-	$end      = new DateTimeImmutable( $to, bg_con_tz() );
-	$span     = (int) $d->diff( $end )->days;
-	if ( $span <= 62 ) {
-		for ( $x = $d; $x <= $end; $x = $x->modify( '+1 day' ) ) {
-			$daily[ $x->format( 'Y-m-d' ) ] = array( 0.0, 0 );
-		}
-	}
-	foreach ( $orders as $o ) {
-		$total  = (float) $o->get_total();
-		$gross += $total;
-		if ( 'day' === $by ) {
-			$key = (string) ( $o->get_meta( '_bg_day' ) ? $o->get_meta( '_bg_day' ) : $o->get_meta( '_bg_pickup_from' ) );
-		} else {
-			$key = $o->get_date_created() ? wp_date( 'Y-m-d', $o->get_date_created()->getTimestamp() ) : '';
-		}
-		if ( $span > 62 ) {
-			$key = substr( $key, 0, 7 );
-		}
-		if ( ! isset( $daily[ $key ] ) ) {
-			$daily[ $key ] = array( 0.0, 0 );
-		}
-		$daily[ $key ][0] += $total;
-		++$daily[ $key ][1];
-		$pm             = $o->get_payment_method_title() ? $o->get_payment_method_title() : 'Egyéb';
-		$by_pm[ $pm ]   = ( $by_pm[ $pm ] ?? 0 ) + $total;
-		$town           = bg_order_is_pickup( $o ) ? 'Személyes átvétel (Gesztely)' : ( $o->get_meta( '_bg_town' ) ? (string) $o->get_meta( '_bg_town' ) : $o->get_billing_city() );
-		$by_town[ $town ] = array( ( $by_town[ $town ][0] ?? 0 ) + $total, ( $by_town[ $town ][1] ?? 0 ) + 1 );
-		foreach ( $o->get_items() as $item ) {
-			$n                = $item->get_name();
-			$products[ $n ]   = array( ( $products[ $n ][0] ?? 0 ) + $item->get_quantity(), ( $products[ $n ][1] ?? 0 ) + (float) $item->get_total() + (float) $item->get_total_tax() );
-		}
-		foreach ( $o->get_tax_totals() as $tax ) {
-			$vat[ $tax->label ] = ( $vat[ $tax->label ] ?? 0 ) + (float) $tax->amount;
-		}
-		$emails[ strtolower( $o->get_billing_email() ) ] = true;
-	}
-	ksort( $daily );
-	arsort( $by_pm );
-	uasort( $by_town, function ( $a, $b ) {
-		return $b[0] <=> $a[0];
-	} );
-	uasort( $products, function ( $a, $b ) {
-		return $b[0] <=> $a[0];
-	} );
-	// Új vásárló: az időszak előtt nem rendelt.
-	$new_c = 0;
-	if ( $emails ) {
-		$before = new DateTimeImmutable( $from . ' 00:00:00', bg_con_tz() );
-		foreach ( array_keys( $emails ) as $e ) {
-			if ( '' === $e ) {
-				continue;
-			}
-			$prev = wc_get_orders( array( 'limit' => 1, 'billing_email' => $e, 'status' => array( 'processing', 'on-hold', 'completed' ), 'date_created' => '<' . $before->getTimestamp(), 'return' => 'ids' ) );
-			$new_c += $prev ? 0 : 1;
-		}
-	}
-	$n = count( $orders );
-
-	bg_con_head( 'Statisztikai összesítő', 'A kiválasztott időszak bevétele, vásárlói és legkelendőbb termékei. Lemondott, sikertelen és függő rendelések nélkül.' );
-	echo '<form method="get" class="bg-panel"><input type="hidden" name="page" value="bg-stats"><div class="bg-row">';
-	echo '<label>Időpont (tól)<input type="date" name="from" value="' . esc_attr( $from ) . '"></label><label>Időpont (ig)<input type="date" name="to" value="' . esc_attr( $to ) . '"></label>';
-	echo '<label>Szűrés<select name="by"><option value="created">Leadás napja</option><option value="day"' . selected( $by, 'day', false ) . '>Kiszállítás / átvétel napja</option></select></label><button class="button button-primary">Lekérdezés</button></div>';
-	echo '</form>';
-	bg_con_preset_chips( 'bg-stats', array( 'by' => $by ), $from, $to );
-	echo '<div class="bg-tiles" style="margin-top:12px">';
-	foreach ( array( 'Bruttó bevétel' => BG_Delivery::ft( $gross ), 'Rendelések' => (string) $n, 'Átlagos kosárérték' => BG_Delivery::ft( $n ? $gross / $n : 0 ), 'Vásárlók' => (string) count( $emails ), 'Új vásárlók' => (string) $new_c ) as $k => $v ) {
-		echo '<div class="bg-tile"><small>' . esc_html( $k ) . '</small><b>' . esc_html( $v ) . '</b></div>';
-	}
-	echo '</div><div class="bg-grid2"><section class="bg-panel"><h2 style="margin-top:0">' . ( $span > 62 ? 'Havi' : 'Napi' ) . ' alakulás</h2>';
-	$max = max( array_merge( array( 1 ), array_map( function ( $x ) {
-		return $x[0];
-	}, $daily ) ) );
-	echo '<div class="bg-bars">';
-	foreach ( $daily as $k => $v ) {
-		echo '<div style="height:' . esc_attr( (string) round( $v[0] / $max * 100, 1 ) ) . '%" title="' . esc_attr( $k . ': ' . BG_Delivery::ft( $v[0] ) . ' · ' . $v[1] . ' rendelés' ) . '"></div>';
-	}
-	echo '</div><p class="bg-muted" style="display:flex;justify-content:space-between;margin:6px 0 0"><span>' . esc_html( (string) array_key_first( $daily ) ) . '</span><span>' . esc_html( (string) array_key_last( $daily ) ) . '</span></p></section>';
-	echo '<section class="bg-panel"><h2 style="margin-top:0">Bevétel fizetési módonként</h2>';
-	if ( ! $by_pm ) {
-		echo '<p class="bg-muted">Nincs adat.</p>';
-	}
-	foreach ( $by_pm as $k => $v ) {
-		echo '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between"><span>' . esc_html( $k ) . '</span><strong>' . esc_html( BG_Delivery::ft( $v ) ) . '</strong></div><div class="bg-hbar"><i style="width:' . esc_attr( (string) round( $v / max( 1, $gross ) * 100, 1 ) ) . '%"></i></div></div>';
-	}
-	if ( $vat ) {
-		echo '<h2>ÁFA bontás</h2><table class="bg-t">';
-		foreach ( $vat as $k => $v ) {
-			echo '<tr><td>' . esc_html( $k ) . '</td><td class="num">' . esc_html( BG_Delivery::ft( $v ) ) . '</td></tr>';
-		}
-		echo '</table>';
-	}
-	echo '</section></div><div class="bg-grid2"><section class="bg-panel"><h2 style="margin-top:0">Top 10 termék</h2><table class="bg-t"><thead><tr><th>Termék</th><th class="num">Darab</th><th class="num">Bevétel</th></tr></thead><tbody>';
-	foreach ( array_slice( $products, 0, 10, true ) as $k => $v ) {
-		echo '<tr><td>' . esc_html( $k ) . '</td><td class="num">' . esc_html( (string) $v[0] ) . '</td><td class="num">' . esc_html( BG_Delivery::ft( $v[1] ) ) . '</td></tr>';
-	}
-	echo '</tbody></table></section><section class="bg-panel"><h2 style="margin-top:0">Régiók (települések)</h2><table class="bg-t"><thead><tr><th>Település</th><th class="num">Rendelés</th><th class="num">Bevétel</th></tr></thead><tbody>';
-	foreach ( array_slice( $by_town, 0, 15, true ) as $k => $v ) {
-		echo '<tr><td>' . esc_html( $k ) . '</td><td class="num">' . (int) $v[1] . '</td><td class="num">' . esc_html( BG_Delivery::ft( $v[0] ) ) . '</td></tr>';
-	}
-	echo '</tbody></table></section></div></div>';
-}
 
 /* ---------- Vásárlók ---------- */
 
@@ -1029,7 +1073,7 @@ function bg_con_customers() {
 	$csv   = wp_nonce_url( admin_url( 'admin-post.php?action=bg_con_customers_csv' ), 'bg_con_csv' );
 
 	bg_con_head( 'Vásárlók', count( $all ) . ' vásárló a rendelések alapján (e-mail cím szerint összevonva).', '<a class="button" href="' . esc_url( $csv ) . '">Vásárló export (CSV)</a>' );
-	echo '<form method="get" class="bg-panel bg-row"><input type="hidden" name="page" value="bg-customers"><label style="flex:1">Keresés<input type="search" name="q" value="' . esc_attr( $q ) . '" placeholder="Név, e-mail, telefon, település" style="width:100%"></label><label>Rendezés<select name="sort">';
+	echo '<form method="get" class="bg-panel bg-filter bg-row"><input type="hidden" name="page" value="bg-customers"><label style="flex:1">Keresés<input type="search" name="q" value="' . esc_attr( $q ) . '" placeholder="Név, e-mail, telefon, település" style="width:100%"></label><label>Rendezés<select name="sort">';
 	foreach ( array( 'last' => 'Utolsó rendelés', 'spent' => 'Költés', 'orders' => 'Rendelésszám', 'name' => 'Név' ) as $k => $v ) {
 		echo '<option value="' . esc_attr( $k ) . '"' . selected( $sort, $k, false ) . '>' . esc_html( $v ) . '</option>';
 	}
@@ -1068,8 +1112,12 @@ function bg_con_export() {
 		wp_die( 'Nincs jogosultság.' );
 	}
 	list( $from, $to ) = bg_con_range( 'month' );
-	bg_con_head( 'Export', 'Rendelések és vásárlók letöltése Excelben megnyitható CSV-fájlba (pontosvesszővel tagolt, UTF-8).' );
-	echo '<div class="bg-grid2"><section class="bg-panel"><h2 style="margin-top:0">Rendelés export</h2><form method="get" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+	$type              = 'customers' === bg_req( 'type' ) ? 'customers' : 'orders';
+	bg_con_head( 'customers' === $type ? 'Vásárló export' : 'Rendelés export', 'Rendelések és vásárlók letöltése Excelben megnyitható CSV-fájlba (pontosvesszővel tagolt, UTF-8).' );
+	echo '<div class="bg-seg" style="margin:0 0 14px"><a class="' . ( 'orders' === $type ? 'is-on' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=bg-export' ) ) . '">Rendelés export</a><a class="' . ( 'customers' === $type ? 'is-on' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=bg-export&type=customers' ) ) . '">Vásárló export</a></div>';
+	echo '<div class="bg-narrow-in">';
+	if ( 'orders' === $type ) {
+		echo '<section class="bg-panel"><h2 style="margin-top:0">Rendelés export</h2><form method="get" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 	wp_nonce_field( 'bg_con_csv', '_wpnonce', false );
 	echo '<input type="hidden" name="action" value="bg_con_orders_csv"><div class="bg-row">';
 	echo '<label>Dátum szerint<select name="by"><option value="created">Leadás napja</option><option value="day">Kiszállítás / átvétel napja</option></select></label>';
@@ -1080,6 +1128,9 @@ function bg_con_export() {
 	}
 	echo '</select></label><button class="button button-primary">Letöltés</button></div></form>';
 	echo '<p class="bg-muted">Oszlopok: ' . esc_html( implode( ', ', BG_CON_ORDER_CSV_HEAD ) ) . '.</p></section>';
+	echo '<p class="bg-muted">Statisztikai táblák letöltése: minden Statisztikák oldalon a „Letöltés Excelbe” gombbal.</p></div></div>';
+		return;
+	}
 	echo '<section class="bg-panel"><h2 style="margin-top:0">Vásárló export</h2><p>Minden vásárló a teljesített és folyamatban lévő rendelések alapján: név, elérhetőség, cím, rendelésszám, költés, első és utolsó rendelés.</p>';
 	echo '<a class="button button-primary" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=bg_con_customers_csv' ), 'bg_con_csv' ) ) . '">Letöltés</a>';
 	echo '<p class="bg-muted">A fájl személyes adatokat tartalmaz: csak a munkához szükséges helyen tárold, és ne küldd tovább titkosítás nélkül.</p></section></div></div>';
@@ -1099,4 +1150,182 @@ function bg_con_help() {
 	echo '<li><strong>Eladható mennyiség</strong>: készlet, ár, akció, aktív és kiemelt egy táblában.</li>';
 	echo '<li><strong>Statisztikák</strong>: bevétel, top termékek, régiók, fizetési módok.</li>';
 	echo '</ul></section></div></div>';
+}
+
+/* ---------- Termékek: Kiemelt termékek ---------- */
+
+function bg_con_featured() {
+	if ( ! current_user_can( 'edit_products' ) ) {
+		wp_die( 'Nincs jogosultság.' );
+	}
+	$msg = get_transient( 'bg_con_msg_' . get_current_user_id() );
+	delete_transient( 'bg_con_msg_' . get_current_user_id() );
+	$all  = wc_get_products( array( 'limit' => 500, 'status' => 'publish', 'orderby' => 'title', 'order' => 'ASC' ) );
+	$feat = array_values( array_filter( $all, function ( $p ) {
+		return $p->get_featured();
+	} ) );
+	usort( $feat, function ( $a, $b ) {
+		return $a->get_menu_order() <=> $b->get_menu_order() ?: strcmp( $a->get_name(), $b->get_name() );
+	} );
+	$post = function ( $op, $id, $label, $cls = 'button button-small' ) {
+		return '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline">' . wp_nonce_field( 'bg_con_featured', '_wpnonce', false, false ) . '<input type="hidden" name="action" value="bg_con_featured"><input type="hidden" name="op" value="' . esc_attr( $op ) . '"><input type="hidden" name="id" value="' . (int) $id . '"><button class="' . esc_attr( $cls ) . '" title="' . esc_attr( $label ) . '">' . esc_html( $label ) . '</button></form>';
+	};
+	bg_con_head( 'Kiemelt termékek', 'Ezek a termékek kerülnek előre a webshopban (kiemelt ajánlatok). A sorrend itt állítható.', '', true );
+	if ( $msg ) {
+		echo '<div class="bg-msg">' . esc_html( $msg ) . '</div>';
+	}
+	echo '<section class="bg-panel"><div class="bg-panel__head"><h2>Kiemelt termékek · ' . count( $feat ) . '</h2></div>';
+	if ( ! $feat ) {
+		echo '<div class="bg-empty">Még nincs kiemelt termék. Lent választhatsz.</div>';
+	} else {
+		echo '<table class="bg-t"><tbody>';
+		foreach ( $feat as $i => $p ) {
+			$img = $p->get_image_id() ? wp_get_attachment_image( $p->get_image_id(), array( 40, 40 ), false, array( 'style' => 'border-radius:8px;display:block' ) ) : '';
+			echo '<tr><td style="width:28px" class="bg-muted">' . (int) ( $i + 1 ) . '.</td><td style="width:44px">' . $img . '</td><td><a href="' . esc_url( get_edit_post_link( $p->get_id() ) ) . '"><strong>' . esc_html( $p->get_name() ) . '</strong></a><br><span class="bg-muted">' . esc_html( wp_strip_all_tags( wc_price( $p->get_price() ) ) ) . '</span></td><td class="num" style="white-space:nowrap">'; // phpcs:ignore WordPress.Security.EscapeOutput
+			if ( $i > 0 ) {
+				echo $post( 'up', $p->get_id(), '↑' ); // phpcs:ignore WordPress.Security.EscapeOutput
+			}
+			if ( $i < count( $feat ) - 1 ) {
+				echo ' ' . $post( 'down', $p->get_id(), '↓' ); // phpcs:ignore WordPress.Security.EscapeOutput
+			}
+			echo ' ' . $post( 'remove', $p->get_id(), 'Eltávolítás' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+		echo '</tbody></table>';
+	}
+	echo '</section><section class="bg-panel"><h2>Termék hozzáadása</h2><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="bg-row">';
+	wp_nonce_field( 'bg_con_featured' );
+	echo '<input type="hidden" name="action" value="bg_con_featured"><input type="hidden" name="op" value="add"><label style="flex:1">Termék<select name="id" style="width:100%">';
+	foreach ( $all as $p ) {
+		if ( ! $p->get_featured() ) {
+			echo '<option value="' . (int) $p->get_id() . '">' . esc_html( $p->get_name() ) . '</option>';
+		}
+	}
+	echo '</select></label><button class="button button-primary">Hozzáadás</button></form></section></div>';
+}
+
+add_action( 'admin_post_bg_con_featured', function () {
+	if ( ! current_user_can( 'edit_products' ) ) {
+		wp_die( 'Nincs jogosultság.' );
+	}
+	check_admin_referer( 'bg_con_featured' );
+	$id = absint( $_POST['id'] ?? 0 );
+	$op = sanitize_key( wp_unslash( $_POST['op'] ?? '' ) );
+	$p  = wc_get_product( $id );
+	if ( $p && current_user_can( 'edit_product', $id ) ) {
+		if ( 'add' === $op || 'remove' === $op ) {
+			$p->set_featured( 'add' === $op );
+			$p->save();
+			$msg = $p->get_name() . ( 'add' === $op ? ' kiemelve.' : ' már nem kiemelt.' );
+		} elseif ( 'up' === $op || 'down' === $op ) {
+			// A kiemeltek sorrendje a menu_order: újraszámozzuk, majd a szomszéddal cseréljük.
+			$feat = wc_get_products( array( 'limit' => 500, 'status' => 'publish', 'featured' => true ) );
+			usort( $feat, function ( $a, $b ) {
+				return $a->get_menu_order() <=> $b->get_menu_order() ?: strcmp( $a->get_name(), $b->get_name() );
+			} );
+			$ids = array_map( function ( $x ) {
+				return $x->get_id();
+			}, $feat );
+			$i   = array_search( $id, $ids, true );
+			$j   = false === $i ? false : ( 'up' === $op ? $i - 1 : $i + 1 );
+			if ( false !== $j && isset( $ids[ $j ] ) ) {
+				list( $ids[ $i ], $ids[ $j ] ) = array( $ids[ $j ], $ids[ $i ] );
+				foreach ( $ids as $n => $fid ) {
+					wp_update_post( array( 'ID' => $fid, 'menu_order' => $n + 1 ) );
+				}
+			}
+			$msg = 'Sorrend mentve.';
+		}
+		if ( function_exists( 'bg_catalog_flush' ) ) {
+			bg_catalog_flush();
+		}
+	}
+	set_transient( 'bg_con_msg_' . get_current_user_id(), $msg ?? 'Nem volt változás.', 60 );
+	wp_safe_redirect( admin_url( 'admin.php?page=bg-featured' ) );
+	exit;
+} );
+
+/* ---------- Bolt adatai: Általános ---------- */
+
+function bg_con_shop() {
+	if ( ! current_user_can( 'edit_shop_orders' ) ) {
+		wp_die( 'Nincs jogosultság.' );
+	}
+	$can  = current_user_can( 'manage_woocommerce' );
+	$addr = trim( get_option( 'woocommerce_store_postcode' ) . ' ' . get_option( 'woocommerce_store_city' ) . ', ' . get_option( 'woocommerce_store_address' ) . ' ' . get_option( 'woocommerce_store_address_2' ), ' ,' );
+	$rows = array(
+		'Bolt neve'           => get_bloginfo( 'name' ),
+		'Webshop címe'        => home_url( '/' ),
+		'Üzemeltető'          => 'Selyemgubó Szociális Szövetkezet',
+		'Bolt címe'           => $addr,
+		'Értesítési e-mail'   => get_option( 'admin_email' ),
+		'Feladó e-mail'       => get_option( 'woocommerce_email_from_address' ),
+		'Időzóna'             => wp_timezone_string(),
+		'Pénznem'             => get_woocommerce_currency() . ' (' . html_entity_decode( get_woocommerce_currency_symbol() ) . ')',
+		'Rendelési határidő'  => 'a kiszállítás előtti napon ' . BG_Delivery::cutoff_hour() . ':00',
+		'Nyelv'               => 'magyar',
+	);
+	$pick = function_exists( 'bg_pickup_info' ) ? bg_pickup_info() : array();
+	bg_con_head( 'Bolt adatai', 'A webshop alapadatai egy helyen. Módosítani a jobb oldali hivatkozásokon lehet.', '', true );
+	echo '<section class="bg-panel"><div class="bg-panel__head"><h2>Általános</h2>' . ( $can ? '<a class="button button-small" href="' . esc_url( admin_url( 'admin.php?page=wc-settings' ) ) . '">Szerkesztés</a>' : '' ) . '</div><table class="bg-t bg-kv"><tbody>';
+	foreach ( $rows as $k => $v ) {
+		echo '<tr><th>' . esc_html( $k ) . '</th><td>' . esc_html( $v ) . '</td></tr>';
+	}
+	echo '</tbody></table></section>';
+	if ( $pick ) {
+		echo '<section class="bg-panel"><div class="bg-panel__head"><h2>Személyes átvétel</h2></div><table class="bg-t bg-kv"><tbody>';
+		echo '<tr><th>Hely</th><td>' . esc_html( $pick['addr'] ) . '</td></tr><tr><th>Nyitvatartás</th><td>' . esc_html( $pick['hours'] ) . '</td></tr><tr><th>Fizetés</th><td>' . esc_html( $pick['pay'] ) . '</td></tr>';
+		$closed = function_exists( 'bg_pickup_closed_days' ) ? bg_pickup_closed_days() : array();
+		if ( $closed ) {
+			echo '<tr><th>Zárva</th><td>' . esc_html( implode( ', ', array_map( function ( $d ) {
+				return wp_date( 'Y. m. d.', strtotime( $d . ' 12:00' ) );
+			}, $closed ) ) ) . '</td></tr>';
+		}
+		echo '</tbody></table></section>';
+	}
+	echo '<section class="bg-panel"><h2>Gyors hivatkozások</h2><div class="bg-row">';
+	$links = array(
+		array( 'Kiszállítási területek és minimumok', admin_url( 'admin.php?page=bg-zones' ), 'manage_woocommerce' ),
+		array( 'Fizetési módok', admin_url( 'admin.php?page=wc-settings&tab=checkout' ), 'manage_woocommerce' ),
+		array( 'E-mail értesítések', admin_url( 'admin.php?page=wc-settings&tab=email' ), 'manage_woocommerce' ),
+		array( 'Jogi oldalak (ÁSZF, adatkezelés)', admin_url( 'edit.php?post_type=page' ), 'edit_pages' ),
+		array( 'Felhasználók', admin_url( 'users.php' ), 'list_users' ),
+	);
+	foreach ( $links as $l ) {
+		if ( current_user_can( $l[2] ) ) {
+			echo '<a class="button" href="' . esc_url( $l[1] ) . '">' . esc_html( $l[0] ) . '</a>';
+		}
+	}
+	echo '</div></section></div>';
+}
+
+/* ---------- Kapcsolat: Újdonságok ---------- */
+
+function bg_con_news() {
+	$news = array(
+		array( '2026. 12. 21.', 'Statisztikák és ÁFA-bontás', array(
+			'Új Statisztikák menü a OneMin mintájára: Összesítő, Részletes bevétel, Eladás összesítő, Teljes bevétel, Régiók, Vásárló statisztika, Termék és Rendelés hőtérkép, Szállítási mód, ÁFA bontás. Minden tábla letölthető Excelbe.',
+			'ÁFA-kulcs termékenként és kategóriánként (Tőkehúsok 5%, a többi 27%), az Eladható mennyiség táblában is állítható.',
+			'Kiemelt termékek oldal sorrenddel, Bolt adatai oldal, Vásárló export külön fülön.',
+			'Megújult megjelenés: fekete felső sáv, fehér oldalsáv, középre rendezett kártyák.',
+		) ),
+		array( '2026. 12. 21.', 'Bio-Goods Admin', array(
+			'A WordPress menüje helyett a OneMin felépítését követő oldalsáv: Friss rendelések, Összes rendelés szűrőkkel, Termékek, Eladható mennyiség, Vásárlók, Export.',
+		) ),
+		array( '2026. 12. 18.', 'SimplePay és jogi oldalak', array(
+			'Bankkártyás fizetés SimplePay-jel, a súly szerint számolt termékeknél kétlépcsős fizetéssel.',
+			'ÁSZF, adatkezelési tájékoztató, sütikezelés és online elállási nyilatkozat.',
+		) ),
+		array( '2026. 12. 09.', 'Személyes átvétel', array(
+			'Átvétel Gesztelyen a pénztárban; kötelező kétlépcsős belépés a munkatársaknak.',
+		) ),
+	);
+	bg_con_head( 'Újdonságok', 'Mi változott a webshopban és a kezelőfelületen.', '', true );
+	foreach ( $news as $n ) {
+		echo '<section class="bg-panel"><div class="bg-panel__head"><h2>' . esc_html( $n[1] ) . '</h2><span class="bg-pill">' . esc_html( $n[0] ) . '</span></div><ul style="list-style:disc;padding-left:18px;margin:0">';
+		foreach ( $n[2] as $li ) {
+			echo '<li>' . esc_html( $li ) . '</li>';
+		}
+		echo '</ul></section>';
+	}
+	echo '</div>';
 }
