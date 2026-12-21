@@ -248,7 +248,7 @@ add_action( 'in_admin_header', function () {
 	);
 	echo '<header class="bg-top">';
 	echo '<button type="button" class="bg-top__toggle" aria-label="Menü ki/be" onclick="bgSideToggle()">' . $ico['menu'] . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput
-	echo '<a class="bg-top__brand" href="' . esc_url( admin_url( 'admin.php?page=bg-today' ) ) . '"><span class="bg-top__mark">BG</span>BIO-GOODS <b>Admin</b></a>';
+	echo '<a class="bg-top__brand" href="' . esc_url( admin_url( 'admin.php?page=bg-today' ) ) . '"><img class="bg-top__emblem" src="' . esc_url( BG_CORE_URL . 'assets/bg-emblem.png' ) . '" alt=""><img class="bg-top__word" src="' . esc_url( BG_CORE_URL . 'assets/bg-wordmark.png' ) . '" alt="Bio-Goods"><b>Admin</b></a>';
 	echo '<nav class="bg-top__right">';
 	echo '<a href="' . esc_url( home_url( '/' ) ) . '" target="_blank" rel="noopener">' . $ico['shop'] . '<span class="bg-top__txt">Webshop</span></a>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '<a href="' . esc_url( admin_url( 'profile.php' ) ) . '">' . $ico['user'] . '<span class="bg-top__txt">' . esc_html( $user->display_name ) . '</span></a>'; // phpcs:ignore WordPress.Security.EscapeOutput
@@ -256,7 +256,7 @@ add_action( 'in_admin_header', function () {
 	echo '</nav></header>';
 	echo '<script>function bgSideToggle(){var b=document.body;if(window.innerWidth<=782){b.classList.toggle("bg-side-open");return;}var c=b.classList.toggle("bg-side-closed");try{localStorage.setItem("bgSideClosed",c?"1":"0")}catch(e){}}try{if(localStorage.getItem("bgSideClosed")==="1"&&window.innerWidth>782){document.body.classList.add("bg-side-closed")}}catch(e){}</script>';
 	echo '<aside class="bg-side" aria-label="Bio-Goods Admin menü">';
-	echo '<a class="bg-side__brand" href="' . esc_url( admin_url( 'admin.php?page=bg-today' ) ) . '"><span class="bg-side__logo">BG</span><span><b>Bio-Goods Mangalica</b><small>' . esc_html( $user->display_name ) . '</small></span></a>';
+	echo '<a class="bg-side__brand" href="' . esc_url( admin_url( 'admin.php?page=bg-today' ) ) . '"><span class="bg-side__logo"><img src="' . esc_url( BG_CORE_URL . 'assets/bg-emblem.png' ) . '" alt=""></span><span><b>Bio-Goods Mangalica</b><small>' . esc_html( $user->display_name ) . '</small></span></a>';
 	echo '<nav class="bg-side__nav">';
 	foreach ( bg_con_nav() as $group ) {
 		list( $label, $icon, $items ) = $group;

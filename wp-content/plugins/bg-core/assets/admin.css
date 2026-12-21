@@ -8,6 +8,9 @@
 @font-face{font-family:'Manrope';font-style:normal;font-display:swap;font-weight:200 800;src:url(fonts/manrope-latin-ext-wght-normal.woff2) format('woff2-variations');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'Manrope';font-style:normal;font-display:swap;font-weight:200 800;src:url(fonts/manrope-latin-wght-normal.woff2) format('woff2-variations');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 
+@font-face{font-family:'Oswald';font-style:normal;font-display:swap;font-weight:200 700;src:url(fonts/oswald-latin-ext-wght-normal.woff2) format('woff2-variations');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Oswald';font-style:normal;font-display:swap;font-weight:200 700;src:url(fonts/oswald-latin-wght-normal.woff2) format('woff2-variations');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
 :root{
 	--bg-yellow:#E3AF00;--bg-yellow-soft:#FFF6DA;--bg-black:#161615;--bg-red:#B30024;--bg-red-2:#94001E;--bg-cream:#F5F0E6;
 	--bg-line:#E7E5E2;--bg-line-2:#F0EEEA;--bg-muted:#6E6C68;--bg-text:#161615;--bg-page:#F8F7F5;--bg-soft:#F3F2EF;--bg-side:#FBFAF8;
@@ -344,3 +347,14 @@ body.bg-con .bg-adm .bg-check{border:1.5px solid var(--bg-black);border-radius:6
 }
 body.bg-con .bg-adm table a,body.bg-con .bg-c table a,body.bg-con .bg-adm .bg-card a{text-decoration:none;font-weight:700}
 body.bg-con .bg-adm table a:hover,body.bg-con .bg-c table a:hover,body.bg-con .bg-adm .bg-card a:hover{color:var(--bg-red)}
+
+/* ---------- logó (a webshop logójából: embléma + felirat) ---------- */
+.bg-top__brand{gap:12px;letter-spacing:0}
+.bg-top__emblem{height:44px;width:auto;display:block}
+.bg-top__word{height:22px;width:auto;display:block}
+.bg-top__brand b{font-family:'Oswald','Arial Narrow',sans-serif;font-weight:400;font-size:17px;letter-spacing:.14em;text-transform:uppercase;color:#F5F0E6;padding-left:12px;border-left:1px solid rgba(245,240,230,.3);line-height:22px}
+.bg-side__brand{gap:12px}
+.bg-side__logo{flex:0 0 auto;width:auto;height:44px;border-radius:0;background:none;display:block}
+.bg-side__logo img{height:44px;width:auto;display:block}
+.bg-side__brand b{font-family:'Oswald','Arial Narrow',sans-serif;font-weight:500;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--bg-yellow);line-height:22px}
+@media screen and (max-width:782px){.bg-top__brand b{display:none}}
