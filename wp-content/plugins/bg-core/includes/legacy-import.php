@@ -365,6 +365,52 @@ add_action( 'wp_ajax_bg_legacy_import', function () {
 	wp_send_json_success( $res );
 } );
 
+/**
+ * OneMin kuponok (Kedvezmények, aktív, kosárra szóló százalék) webshop-kuponként: kód, %, felhasználási
+ * korlát összesen és vásárlónként, érvényesség, nem kombinálható. Meglévő kódot nem ír felül.
+ */
+add_action( 'wp_ajax_bg_legacy_coupons', function () {
+	if ( ! current_user_can( 'manage_woocommerce' ) || ! check_ajax_referer( 'bg_legacy', 'nonce', false ) ) {
+		wp_send_json_error( 'Nincs jogosultság.', 403 );
+	}
+	$rows = json_decode( wp_unslash( $_POST['coupons'] ?? '' ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- JSON, mezőnként tisztítva
+	$res  = array( 'created' => array(), 'exists' => array(), 'skipped' => array() );
+	foreach ( is_array( $rows ) ? $rows : array() as $r ) {
+		$code = wc_format_coupon_code( (string) ( $r['code'] ?? '' ) );
+		$pct  = (float) ( $r['percent'] ?? 0 );
+		if ( '' === $code || $pct <= 0 || $pct > 100 ) {
+			$res['skipped'][] = $code;
+			continue;
+		}
+		if ( wc_get_coupon_id_by_code( $code ) ) {
+			$res['exists'][] = $code;
+			continue;
+		}
+		$c = new WC_Coupon();
+		$c->set_code( $code );
+		$c->set_description( 'Átvéve a OneMinből: ' . sanitize_text_field( (string) ( $r['name'] ?? '' ) ) . ( ! empty( $r['login'] ) ? ' (a OneMinben csak belépve volt használható)' : '' ) );
+		$c->set_discount_type( 'percent' );
+		$c->set_amount( $pct );
+		$c->set_individual_use( empty( $r['stackable'] ) );
+		if ( ! empty( $r['limit'] ) ) {
+			$c->set_usage_limit( absint( $r['limit'] ) );
+		}
+		if ( ! empty( $r['per_user'] ) ) {
+			$c->set_usage_limit_per_user( absint( $r['per_user'] ) );
+		}
+		if ( ! empty( $r['till'] ) ) {
+			$c->set_date_expires( strtotime( $r['till'] ) );
+		}
+		if ( isset( $r['used'] ) ) {
+			$c->set_usage_count( absint( $r['used'] ) );
+		}
+		$c->update_meta_data( '_bg_1min_discount', (string) absint( $r['id'] ?? 0 ) );
+		$c->save();
+		$res['created'][] = $code;
+	}
+	wp_send_json_success( $res );
+} );
+
 /** Archívum törlése adagokban (visszavonás). */
 add_action( 'wp_ajax_bg_legacy_purge', function () {
 	if ( ! current_user_can( 'manage_woocommerce' ) || ! check_ajax_referer( 'bg_legacy', 'nonce', false ) ) {
@@ -435,6 +481,12 @@ function bg_legacy_page() {
 			return fetch(ajax, { method: 'POST', body: b, credentials: 'same-origin' }).then(function (r) { return r.json(); });
 		}
 		window.addEventListener('message', function (e) {
+			if (e.origin === origin && e.data && 'bg1min-coupons' === e.data.type) {
+				post('bg_legacy_coupons', { coupons: JSON.stringify(e.data.coupons) }).then(function (j) {
+					e.source.postMessage({ type: 'bg1min-coupons-ack', ok: !!(j && j.success), data: j && j.data }, origin);
+				});
+				return;
+			}
 			if (e.origin !== origin || !e.data || 'bg1min-batch' !== e.data.type) { return; }
 			var src = e.source, seq = e.data.seq;
 			post('bg_legacy_import', { orders: JSON.stringify(e.data.orders) }).then(function (j) {
