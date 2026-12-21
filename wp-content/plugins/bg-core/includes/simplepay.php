@@ -546,7 +546,8 @@ add_action( 'admin_notices', function () {
 	$orders = wc_get_orders(
 		array(
 			'limit'        => 20,
-			'meta_query'   => array( array( 'key' => '_bg_sp_state', 'value' => 'authorized' ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+			'meta_key'     => '_bg_sp_state', // phpcs:ignore WordPress.DB.SlowDBQuery -- a meta_query-t a régi (posts) rendeléstár nem ismeri, az összeset adná
+			'meta_value'   => 'authorized', // phpcs:ignore WordPress.DB.SlowDBQuery
 			'date_created' => '<' . ( time() - 18 * DAY_IN_SECONDS ),
 		)
 	);

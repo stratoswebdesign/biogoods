@@ -83,7 +83,7 @@ function bg_st_lines( WC_Order $o ) {
 	$out = array();
 	foreach ( $o->get_items( 'line_item' ) as $item ) {
 		$pid   = $item->get_product_id();
-		$out[] = array( $pid, $item->get_name(), (float) $item->get_quantity(), (float) $item->get_total() + (float) $item->get_total_tax() );
+		$out[] = array( $pid, $item->get_name(), (float) $item->get_quantity(), (float) $item->get_total() + (float) $item->get_total_tax(), $item );
 	}
 	return $out;
 }
@@ -458,6 +458,23 @@ function bg_st_product_cat( $pid ) {
 	return $c[ $pid ];
 }
 
+/** Egy tétel kategóriája; a régi (1Min) tételnél, ha nincs webshop-termékhez kötve, a OneMin kategóriája. */
+function bg_st_line_cat( array $l ) {
+	if ( ! $l[0] && isset( $l[4] ) && '' !== (string) $l[4]->get_meta( '_bg_1min_cat' ) ) {
+		return (string) $l[4]->get_meta( '_bg_1min_cat' );
+	}
+	return bg_st_product_cat( $l[0] );
+}
+
+/** Egy tétel ÁFA-kulcsa: a régi (1Min) tételnél a OneMinben rögzített kulcs, egyébként a termékéé. */
+function bg_st_line_vat( array $l ) {
+	$own = isset( $l[4] ) ? (string) $l[4]->get_meta( '_bg_vat' ) : '';
+	if ( '' !== $own && isset( bg_vat_choices()[ $own ] ) ) {
+		return array( 'rate' => 'utalvany' === $own ? null : (int) $own, 'key' => $own, 'source' => 'tétel' );
+	}
+	return bg_vat_for_product( $l[0] );
+}
+
 function bg_st_sales() {
 	bg_st_guard();
 	$f      = bg_st_filter();
@@ -466,7 +483,7 @@ function bg_st_sales() {
 	$data   = array();
 	foreach ( bg_st_orders( $f ) as $o ) {
 		foreach ( bg_st_lines( $o ) as $l ) {
-			$cat = bg_st_product_cat( $l[0] );
+			$cat = bg_st_line_cat( $l );
 			$key = 'cat' === $group ? $cat : $l[1];
 			if ( ! isset( $data[ $key ] ) ) {
 				$data[ $key ] = array( $key, $cat, 0.0, 0.0, 0 );
@@ -835,7 +852,7 @@ function bg_st_vat() {
 	foreach ( $orders as $o ) {
 		$ids[ $o->get_id() ] = true;
 		foreach ( bg_st_lines( $o ) as $l ) {
-			$v   = bg_vat_for_product( $l[0] );
+			$v   = bg_st_line_vat( $l );
 			$lbl = bg_vat_label( $v );
 			$add( $v['key'], $lbl, $l[2], $l[3], $v['rate'] );
 			$pk = $l[1] . '|' . $v['key'];

@@ -1,0 +1,356 @@
+<?php
+/**
+ * 1Min archívum: a régi OneMin webshop rendelései (2023-12 – 2026-12) visszanézhetően a WooCommerce-ben.
+ *
+ * Az adat a bejelentkezett OneMin admin lapjáról érkezik a böngészőben (postMessage), nem fájlként és nem
+ * tokennel: a „1Min archívum” oldal csak a https://admin.onemin.hu eredetű üzeneteket fogadja, és a saját
+ * nonce-ával menti őket (admin-ajax, manage_woocommerce jog).
+ *
+ * A régi rendelés valódi WooCommerce-rendelés („Teljesítve”, a sztornó „Lemondva”), így látszik az Összes
+ * rendelésben, a Statisztikákban (ÁFA-bontás a OneMin tételenkénti kulcsával) és a Vásárlóknál, de:
+ * - állapotváltás nélkül jön létre (nincs e-mail, SimplePay, számlázás, ajándékkártya-kiadás, készletcsökkenés);
+ * - a tételek nincsenek ajándékkártya-termékhez kötve; a fizetési mód „onemin_*”, nem élő fizetési kapu;
+ * - később sem megy róla e-mail (a WooCommerce-e-mailek címzettje üres a `_bg_1min_id`-s rendeléseknél).
+ * Azonosítás: `_bg_1min_id` (OneMin rendelés-ID), újraküldéskor a meglévőt átugorja. Visszavonás: az oldal
+ * „Archívum törlése” gombja.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+const BG_LEGACY_ORIGIN = 'https://admin.onemin.hu';
+
+/** OneMin fizetési módok: kód => cím. */
+function bg_legacy_payment_titles() {
+	return array(
+		'simplepay'        => 'Bankkártya (SimplePay) · 1Min',
+		'cash_on_delivery' => 'Fizetés átvételkor · 1Min',
+		'szep_kartya_web'  => 'OTP SZÉP-kártya online · 1Min',
+		'mkb_szep_web'     => 'MKB SZÉP-kártya online · 1Min',
+		'kah_szep_web'     => 'K&H SZÉP-kártya online · 1Min',
+	);
+}
+
+function bg_legacy_is( $order ) {
+	return $order instanceof WC_Order && '' !== (string) $order->get_meta( '_bg_1min_id' );
+}
+
+/* ---------- Régi rendelésről soha nem megy e-mail ---------- */
+
+add_filter( 'woocommerce_email_classes', function ( $emails ) {
+	foreach ( $emails as $email ) {
+		if ( is_object( $email ) && ! empty( $email->id ) ) {
+			add_filter( 'woocommerce_email_recipient_' . $email->id, function ( $recipient, $object = null ) {
+				return bg_legacy_is( $object ) ? '' : $recipient;
+			}, 999, 2 );
+		}
+	}
+	return $emails;
+}, 999 );
+
+/* ---------- Import ---------- */
+
+/** A már importált OneMin-azonosítók a megadottak közül. */
+function bg_legacy_existing( array $ids ) {
+	global $wpdb;
+	$ids = array_values( array_filter( array_map( 'strval', array_map( 'absint', $ids ) ) ) );
+	if ( ! $ids ) {
+		return array();
+	}
+	$in    = implode( ',', array_fill( 0, count( $ids ), '%s' ) );
+	$table = class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()
+		? $wpdb->prefix . 'wc_orders_meta'
+		: $wpdb->postmeta;
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+	return $wpdb->get_col( $wpdb->prepare( "SELECT meta_value FROM {$table} WHERE meta_key = '_bg_1min_id' AND meta_value IN ({$in})", $ids ) );
+}
+
+/** Termékazonosító a webshop slugja alapján (gyorsítótárazva). */
+function bg_legacy_product_id( $slug ) {
+	static $cache = array();
+	$slug = sanitize_title( (string) $slug );
+	if ( '' === $slug ) {
+		return 0;
+	}
+	if ( ! isset( $cache[ $slug ] ) ) {
+		$p              = get_page_by_path( $slug, OBJECT, 'product' );
+		$cache[ $slug ] = $p && ! get_post_meta( $p->ID, '_bg_giftcard', true ) ? (int) $p->ID : 0;
+	}
+	return $cache[ $slug ];
+}
+
+/** Település a OneMin régiónévből („Miskolc-szerda”, „Sajószöged - kedd” → Miskolc, Sajószöged). */
+function bg_legacy_town( $region ) {
+	$days = 'hétfő|kedd|szerda|csütörtök|péntek|szombat|vasárnap';
+	$t    = preg_replace( '/\s*[-–]\s*(' . $days . ')(\s*[,\/és ]+\s*(' . $days . '))*\s*$/iu', '', trim( (string) $region ) );
+	return '' !== $t ? $t : (string) $region;
+}
+
+/**
+ * Egy OneMin rendelés létrehozása. A bemenet a OneMin lapon összeállított tömör rekord (lásd a böngészős
+ * küldő szkriptet): id, counter, created, updated, status, storno, pm, platform, first, last, email, phone,
+ * city, street, premise, building, floor, door, notes, message, coupon, total, products, delivery, items[].
+ */
+function bg_legacy_create( array $r ) {
+	$o  = new WC_Order();
+	$tz = new DateTimeZone( 'UTC' );
+	$o->set_created_via( 'onemin' );
+	$o->set_date_created( ( new DateTimeImmutable( $r['created'], $tz ) )->getTimestamp() );
+	$o->set_currency( 'HUF' );
+	$o->set_prices_include_tax( true );
+
+	$town   = bg_legacy_town( $r['city'] ?? '' );
+	$addr   = trim( implode( ' ', array_filter( array( $r['street'] ?? '', $r['premise'] ?? '' ) ) ) );
+	$addr2  = trim( implode( ', ', array_filter( array(
+		! empty( $r['building'] ) ? $r['building'] . ' épület' : '',
+		! empty( $r['floor'] ) ? $r['floor'] . ' emelet' : '',
+		! empty( $r['door'] ) ? $r['door'] . ' ajtó' : '',
+	) ) ) );
+	$pc     = preg_match( '/\b(3\d{3}|[1-9]\d{3})\b/', (string) ( $r['notes'] ?? '' ), $m ) ? $m[1] : '';
+	$fields = array(
+		'first_name' => $r['first'] ?? '',
+		'last_name'  => $r['last'] ?? '',
+		'address_1'  => $addr,
+		'address_2'  => $addr2,
+		'city'       => $town,
+		'postcode'   => $pc,
+		'country'    => 'HU',
+	);
+	foreach ( $fields as $k => $v ) {
+		$o->{"set_billing_$k"}( $v );
+		$o->{"set_shipping_$k"}( $v );
+	}
+	$o->set_billing_email( sanitize_email( $r['email'] ?? '' ) );
+	$o->set_billing_phone( $r['phone'] ?? '' );
+	$note = trim( implode( "\n", array_filter( array( $r['message'] ?? '', ! empty( $r['notes'] ) ? 'Címhez: ' . $r['notes'] : '' ) ) ) );
+	$o->set_customer_note( $note );
+	$user = ! empty( $r['email'] ) ? get_user_by( 'email', $r['email'] ) : false;
+	if ( $user ) {
+		$o->set_customer_id( $user->ID );
+	}
+
+	$titles = bg_legacy_payment_titles();
+	$pm     = (string) ( $r['pm'] ?? '' );
+	$o->set_payment_method( 'onemin_' . sanitize_key( $pm ) );
+	$o->set_payment_method_title( $titles[ $pm ] ?? ( $pm . ' · 1Min' ) );
+
+	$subtotal = 0.0;
+	foreach ( (array) ( $r['items'] ?? array() ) as $it ) {
+		$item = new WC_Order_Item_Product();
+		$qty  = max( 1, (int) $it['q'] );
+		$pid  = bg_legacy_product_id( $it['slug'] ?? '' );
+		$item->set_name( $pid ? get_post_field( 'post_title', $pid ) : (string) $it['name'] );
+		$item->set_product_id( $pid );
+		if ( $pid && get_post_field( 'post_title', $pid ) !== (string) $it['name'] ) {
+			$item->add_meta_data( '1Min tétel', (string) $it['name'] );
+		}
+		$item->set_quantity( $qty );
+		$base  = (float) $it['base'] * $qty;
+		$total = (float) $it['total'];
+		$item->set_subtotal( max( $base, $total ) );
+		$item->set_total( $total );
+		$subtotal += $total;
+		if ( ! empty( $it['opts'] ) ) {
+			$item->add_meta_data( 'Kivitel', implode( ', ', (array) $it['opts'] ) );
+		}
+		if ( ! empty( $it['msg'] ) ) {
+			$item->add_meta_data( 'Megjegyzés', (string) $it['msg'] );
+		}
+		if ( ! empty( $it['gift'] ) ) {
+			$item->add_meta_data( 'Ajándék', 'igen' );
+		}
+		$item->add_meta_data( '_bg_vat', (string) $it['vat'] );
+		$item->add_meta_data( '_bg_1min_cat', (string) ( $it['cat'] ?? '' ) );
+		$item->add_meta_data( '_bg_1min_pid', (string) ( $it['pid'] ?? '' ) );
+		$o->add_item( $item );
+	}
+
+	$ship = new WC_Order_Item_Shipping();
+	$ship->set_method_title( 'Kiszállítás (1Min) · ' . (string) ( $r['city'] ?? '' ) );
+	$ship->set_method_id( 'bg_delivery' );
+	$ship->set_total( (float) ( $r['delivery'] ?? 0 ) );
+	$o->add_item( $ship );
+
+	$total    = (float) $r['total'];
+	$discount = max( 0, round( $subtotal + (float) ( $r['delivery'] ?? 0 ) - $total ) );
+	if ( ! empty( $r['coupon'] ) ) {
+		$c = new WC_Order_Item_Coupon();
+		$c->set_code( wc_format_coupon_code( $r['coupon'] ) );
+		$c->set_discount( $discount );
+		$o->add_item( $c );
+	}
+	$o->set_shipping_total( (float) ( $r['delivery'] ?? 0 ) );
+	$o->set_discount_total( $discount );
+	$o->set_total( $total );
+
+	$o->update_meta_data( '_bg_1min_id', (string) absint( $r['id'] ) );
+	$o->update_meta_data( '_bg_1min_counter', (string) ( $r['counter'] ?? '' ) );
+	$o->update_meta_data( '_bg_1min_region', (string) ( $r['city'] ?? '' ) );
+	$o->update_meta_data( '_bg_1min_platform', (string) ( $r['platform'] ?? '' ) );
+	$o->update_meta_data( '_bg_town', $town );
+	if ( method_exists( $o, 'set_order_stock_reduced' ) ) {
+		$o->set_order_stock_reduced( true );
+	}
+	if ( method_exists( $o, 'set_recorded_sales' ) ) {
+		$o->set_recorded_sales( true );
+	}
+	if ( method_exists( $o, 'set_recorded_coupon_usage_counts' ) ) {
+		$o->set_recorded_coupon_usage_counts( true );
+	}
+
+	$done = ! empty( $r['updated'] ) ? ( new DateTimeImmutable( $r['updated'], $tz ) )->getTimestamp() : null;
+	if ( ! empty( $r['storno'] ) ) {
+		$o->set_status( 'cancelled' );
+	} else {
+		$o->set_status( 'completed' );
+		$o->set_date_paid( $done );
+		$o->set_date_completed( $done );
+	}
+	$o->save();
+	$o->add_order_note( 'A régi OneMin webshopból átvett rendelés (OneMin azonosító: ' . absint( $r['id'] ) . ( ! empty( $r['counter'] ) ? ', napi sorszám: ' . $r['counter'] : '' ) . '). Archív adat: e-mail, fizetés, számlázás és készletmozgás nem történt.' );
+	return $o->get_id();
+}
+
+/**
+ * Import közben semmi ne fusson a rendelésekre: a WooCommerce az új rendelés első mentésekor „Függőben → Teljesítve”
+ * állapotváltást jelez, amire e-mail, számlázás (számlázz.hu), készletcsökkentés, ajándékkártya-kiadás és SimplePay
+ * akasztható. Ezeket a kéréshez tartozó horgokat itt leválasztjuk (csak az import AJAX-kérésében), és levél sem mehet.
+ */
+function bg_legacy_mute() {
+	foreach ( array(
+		'woocommerce_new_order',
+		'woocommerce_order_status_changed',
+		'woocommerce_order_status_pending',
+		'woocommerce_order_status_completed',
+		'woocommerce_order_status_cancelled',
+		'woocommerce_order_status_pending_to_completed',
+		'woocommerce_order_status_pending_to_cancelled',
+		'woocommerce_payment_complete',
+	) as $hook ) {
+		remove_all_actions( $hook );
+	}
+	add_filter( 'pre_wp_mail', '__return_false', 1 );
+}
+
+add_action( 'wp_ajax_bg_legacy_import', function () {
+	if ( ! current_user_can( 'manage_woocommerce' ) || ! check_ajax_referer( 'bg_legacy', 'nonce', false ) ) {
+		wp_send_json_error( 'Nincs jogosultság.', 403 );
+	}
+	$rows = json_decode( wp_unslash( $_POST['orders'] ?? '' ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- JSON, mezőnként tisztítva
+	if ( ! is_array( $rows ) ) {
+		wp_send_json_error( 'Hibás adat.', 400 );
+	}
+	wc_set_time_limit( 120 );
+	bg_legacy_mute();
+	$existing = array_flip( bg_legacy_existing( array_column( $rows, 'id' ) ) );
+	$res      = array( 'created' => 0, 'skipped' => 0, 'errors' => array() );
+	foreach ( $rows as $r ) {
+		if ( empty( $r['id'] ) || isset( $existing[ (string) absint( $r['id'] ) ] ) ) {
+			++$res['skipped'];
+			continue;
+		}
+		try {
+			bg_legacy_create( $r );
+			++$res['created'];
+		} catch ( Throwable $e ) {
+			$res['errors'][] = absint( $r['id'] ) . ': ' . $e->getMessage();
+		}
+	}
+	delete_transient( 'bg_con_customers' );
+	wp_send_json_success( $res );
+} );
+
+/** Archívum törlése adagokban (visszavonás). */
+add_action( 'wp_ajax_bg_legacy_purge', function () {
+	if ( ! current_user_can( 'manage_woocommerce' ) || ! check_ajax_referer( 'bg_legacy', 'nonce', false ) ) {
+		wp_send_json_error( 'Nincs jogosultság.', 403 );
+	}
+	wc_set_time_limit( 120 );
+	$ids = wc_get_orders( array( 'limit' => 100, 'meta_key' => '_bg_1min_id', 'meta_compare' => 'EXISTS', 'return' => 'ids', 'type' => 'shop_order', 'status' => array_keys( wc_get_order_statuses() ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+	foreach ( $ids as $id ) {
+		$o = wc_get_order( $id );
+		if ( bg_legacy_is( $o ) ) {
+			$o->delete( true );
+		}
+	}
+	delete_transient( 'bg_con_customers' );
+	wp_send_json_success( array( 'deleted' => count( $ids ) ) );
+} );
+
+/* ---------- Oldal ---------- */
+
+add_action( 'admin_menu', function () {
+	add_submenu_page( 'bg-route', '1Min archívum', '1Min archívum', 'manage_woocommerce', 'bg-legacy', 'bg_legacy_page' );
+}, 13 );
+
+add_filter( 'bg_console_nav', function ( $nav ) {
+	foreach ( $nav as &$g ) {
+		if ( 'Rendszer' === $g[0] ) {
+			$g[2][] = array( '1Min archívum', admin_url( 'admin.php?page=bg-legacy' ), 'manage_woocommerce', 'page:bg-legacy' );
+		}
+	}
+	return $nav;
+} );
+
+function bg_legacy_stats() {
+	global $wpdb;
+	$hpos = class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery
+	if ( $hpos ) {
+		return $wpdb->get_row( "SELECT COUNT(*) n, MIN(o.date_created_gmt) a, MAX(o.date_created_gmt) b, SUM(IF(o.status='wc-completed', o.total_amount, 0)) s FROM {$wpdb->prefix}wc_orders o JOIN {$wpdb->prefix}wc_orders_meta m ON m.order_id = o.id AND m.meta_key = '_bg_1min_id'", ARRAY_A );
+	}
+	return $wpdb->get_row( "SELECT COUNT(*) n, MIN(p.post_date_gmt) a, MAX(p.post_date_gmt) b, 0 s FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_bg_1min_id'", ARRAY_A );
+	// phpcs:enable
+}
+
+function bg_legacy_page() {
+	if ( ! current_user_can( 'manage_woocommerce' ) ) {
+		wp_die( 'Nincs jogosultság.' );
+	}
+	$s = bg_legacy_stats();
+	bg_con_head( '1Min archívum', 'A régi OneMin webshop rendelései visszanézhetően: Összes rendelés, Statisztikák, Vásárlók. E-mail, fizetés, számlázás és készletmozgás nélkül.', '', true );
+	echo '<section class="bg-panel"><div class="bg-panel__head"><h2>Állapot</h2></div><div style="padding:16px">';
+	if ( (int) $s['n'] ) {
+		echo '<p><strong>' . esc_html( number_format_i18n( (int) $s['n'] ) ) . ' régi rendelés</strong> az archívumban, ' . esc_html( wp_date( 'Y.m.d.', strtotime( $s['a'] . ' UTC' ) ) ) . ' – ' . esc_html( wp_date( 'Y.m.d.', strtotime( $s['b'] . ' UTC' ) ) ) . ( (float) $s['s'] ? ', teljesített forgalom ' . esc_html( BG_Delivery::ft( $s['s'] ) ) : '' ) . '.</p>';
+		echo '<p><a class="button" href="' . esc_url( admin_url( 'admin.php?page=bg-orders&from=' . wp_date( 'Y-m-d', strtotime( $s['a'] . ' UTC' ) ) . '&to=' . wp_date( 'Y-m-d', strtotime( $s['b'] . ' UTC' ) ) ) ) . '">Megnyitás az Összes rendelésben</a></p>';
+	} else {
+		echo '<p class="bg-muted">Még nincs importált régi rendelés.</p>';
+	}
+	echo '<p class="bg-muted">Átvétel: a OneMin admin lapjáról, a böngészőben (a Stratos végzi). Állapot: <span id="bg-legacy-log">várakozás az adatokra…</span></p>';
+	echo '<p><button type="button" class="button-link-delete" id="bg-legacy-purge">Archívum törlése</button></p>';
+	echo '</div></section></div>';
+	?>
+	<script>
+	(function () {
+		var ajax = <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>, nonce = <?php echo wp_json_encode( wp_create_nonce( 'bg_legacy' ) ); ?>, origin = <?php echo wp_json_encode( BG_LEGACY_ORIGIN ); ?>;
+		var log = document.getElementById('bg-legacy-log'), tot = { created: 0, skipped: 0, errors: 0 };
+		function post(action, extra) {
+			var b = new FormData(); b.append('action', action); b.append('nonce', nonce);
+			Object.keys(extra || {}).forEach(function (k) { b.append(k, extra[k]); });
+			return fetch(ajax, { method: 'POST', body: b, credentials: 'same-origin' }).then(function (r) { return r.json(); });
+		}
+		window.addEventListener('message', function (e) {
+			if (e.origin !== origin || !e.data || 'bg1min-batch' !== e.data.type) { return; }
+			var src = e.source, seq = e.data.seq;
+			post('bg_legacy_import', { orders: JSON.stringify(e.data.orders) }).then(function (j) {
+				if (j && j.success) {
+					tot.created += j.data.created; tot.skipped += j.data.skipped; tot.errors += j.data.errors.length;
+					log.textContent = 'létrehozva ' + tot.created + ', már megvolt ' + tot.skipped + ', hiba ' + tot.errors;
+				}
+				src.postMessage({ type: 'bg1min-ack', seq: seq, ok: !!(j && j.success), data: j && j.data }, origin);
+			}).catch(function (err) { src.postMessage({ type: 'bg1min-ack', seq: seq, ok: false, data: String(err) }, origin); });
+		});
+		if (window.opener) { try { window.opener.postMessage({ type: 'bg1min-ready' }, origin); } catch (x) {} }
+		document.getElementById('bg-legacy-purge').addEventListener('click', function () {
+			if (!window.confirm('Biztosan törlöd az összes importált 1Min-rendelést? (A webshop saját rendeléseit nem érinti.)')) { return; }
+			var n = 0;
+			(function step() {
+				post('bg_legacy_purge').then(function (j) {
+					n += j.data.deleted; log.textContent = 'törölve ' + n;
+					if (j.data.deleted) { step(); } else { location.reload(); }
+				});
+			})();
+		});
+	})();
+	</script>
+	<?php
+}
