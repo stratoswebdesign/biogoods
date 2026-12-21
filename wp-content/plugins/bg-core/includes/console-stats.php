@@ -80,10 +80,26 @@ function bg_st_period() {
 
 /** Egy rendelés tételei: array( product_id, név, mennyiség, bruttó ) – a kedvezmények után. */
 function bg_st_lines( WC_Order $o ) {
+	static $memo = array(), $n = 0;
+	$id = $o->get_id();
+	if ( isset( $memo[ $id ] ) ) {
+		return $memo[ $id ];
+	}
 	$out = array();
-	foreach ( $o->get_items( 'line_item' ) as $item ) {
+	// Az adattárból olvasva a tételek nem ragadnak a rendelésobjektumra (sok ezer rendelésnél ez a memória nagy része).
+	$items = $o->get_id() && is_callable( array( $o->get_data_store(), 'read_items' ) ) ? $o->get_data_store()->read_items( $o, 'line_item' ) : $o->get_items( 'line_item' );
+	foreach ( $items as $item ) {
+		if ( ! $item instanceof WC_Order_Item_Product ) {
+			continue;
+		}
 		$pid   = $item->get_product_id();
-		$out[] = array( $pid, $item->get_name(), (float) $item->get_quantity(), (float) $item->get_total() + (float) $item->get_total_tax(), $item );
+		$meta  = array( 'vat' => (string) $item->get_meta( '_bg_vat' ), 'cat' => (string) $item->get_meta( '_bg_1min_cat' ) );
+		$out[] = array( $pid, $item->get_name(), (float) $item->get_quantity(), (float) $item->get_total() + (float) $item->get_total_tax(), $meta );
+	}
+	// Tömör másolat; a tételobjektumok gyorsítótárát időnként ürítjük (több ezer rendelés az 1Min archívummal).
+	$memo[ $id ] = $out;
+	if ( 0 === ++$n % 200 && function_exists( 'wp_cache_flush_runtime' ) ) {
+		wp_cache_flush_runtime();
 	}
 	return $out;
 }
@@ -460,15 +476,15 @@ function bg_st_product_cat( $pid ) {
 
 /** Egy tétel kategóriája; a régi (1Min) tételnél, ha nincs webshop-termékhez kötve, a OneMin kategóriája. */
 function bg_st_line_cat( array $l ) {
-	if ( ! $l[0] && isset( $l[4] ) && '' !== (string) $l[4]->get_meta( '_bg_1min_cat' ) ) {
-		return (string) $l[4]->get_meta( '_bg_1min_cat' );
+	if ( ! $l[0] && ! empty( $l[4]['cat'] ) ) {
+		return $l[4]['cat'];
 	}
 	return bg_st_product_cat( $l[0] );
 }
 
 /** Egy tétel ÁFA-kulcsa: a régi (1Min) tételnél a OneMinben rögzített kulcs, egyébként a termékéé. */
 function bg_st_line_vat( array $l ) {
-	$own = isset( $l[4] ) ? (string) $l[4]->get_meta( '_bg_vat' ) : '';
+	$own = isset( $l[4]['vat'] ) ? $l[4]['vat'] : '';
 	if ( '' !== $own && isset( bg_vat_choices()[ $own ] ) ) {
 		return array( 'rate' => 'utalvany' === $own ? null : (int) $own, 'key' => $own, 'source' => 'tétel' );
 	}

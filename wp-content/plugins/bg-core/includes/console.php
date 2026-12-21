@@ -358,7 +358,7 @@ function bg_con_orders_between( $from, $to, $by = 'created', $statuses = null ) 
 	$statuses = array_map( function ( $s ) {
 		return 0 === strpos( $s, 'wc-' ) ? substr( $s, 3 ) : $s;
 	}, $statuses );
-	$args = array( 'limit' => 3000, 'status' => $statuses, 'return' => 'objects', 'orderby' => 'date', 'order' => 'DESC', 'type' => 'shop_order' );
+	$args = array( 'limit' => 250, 'status' => $statuses, 'return' => 'objects', 'orderby' => 'date', 'order' => 'DESC', 'type' => 'shop_order' );
 	if ( 'day' === $by ) {
 		$args['meta_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery
 			'relation' => 'OR',
@@ -370,9 +370,27 @@ function bg_con_orders_between( $from, $to, $by = 'created', $statuses = null ) 
 		$b                    = new DateTimeImmutable( $to . ' 23:59:59', bg_con_tz() );
 		$args['date_created'] = $a->getTimestamp() . '...' . $b->getTimestamp();
 	}
-	return array_values( array_filter( wc_get_orders( $args ), function ( $o ) {
-		return $o instanceof WC_Order && ! $o instanceof WC_Order_Refund;
-	} ) );
+	/*
+	 * Adagonként (250) töltjük, és adagok között ürítjük a WP futásidejű gyorsítótárát: az 1Min archívummal
+	 * egy év több ezer rendelés, egyben betöltve kifutna a PHP memóriakeretből. Felső korlát 20 000 rendelés.
+	 */
+	$out = array();
+	for ( $page = 1; $page <= 80; $page++ ) {
+		$args['paged'] = $page;
+		$batch         = wc_get_orders( $args );
+		foreach ( $batch as $o ) {
+			if ( $o instanceof WC_Order && ! $o instanceof WC_Order_Refund ) {
+				$out[] = $o;
+			}
+		}
+		if ( function_exists( 'wp_cache_flush_runtime' ) ) {
+			wp_cache_flush_runtime();
+		}
+		if ( count( $batch ) < $args['limit'] ) {
+			break;
+		}
+	}
+	return $out;
 }
 
 function bg_con_name( WC_Order $o ) {
@@ -899,7 +917,10 @@ function bg_con_customer_index() {
 			unset( $row );
 		}
 		++$page;
-	} while ( count( $orders ) === 500 && $page < 40 );
+		if ( function_exists( 'wp_cache_flush_runtime' ) ) {
+			wp_cache_flush_runtime(); // az 1Min archívummal sok ezer rendelés: ne gyűljenek a memóriában
+		}
+	} while ( count( $orders ) === 500 && $page < 60 );
 	set_transient( 'bg_con_customers', $out, 10 * MINUTE_IN_SECONDS );
 	return $out;
 }
