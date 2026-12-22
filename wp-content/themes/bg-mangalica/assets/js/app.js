@@ -167,7 +167,7 @@
     document.dispatchEvent(new CustomEvent('bg:town'));
   }
   // A település következő járatai (a mostani webshop szerint: rendelés a kiszállítást megelőző napon délig).
-  // Minden járatnak saját minimuma lehet (pl. Budapest: kedd 10 000 Ft, péntek 5 000 Ft).
+  // Egy település minimuma minden járatnapján ugyanannyi (Artúr, 2026-12-22); az admin mentéskor ellenőrzi.
   function nextDeliveries(t, count, from) {
     const out = [];
     if (!t || !t.runs) return out;
@@ -1331,7 +1331,7 @@
       if (total < t.min) { err.textContent = 'A rendelés nem éri el a települési minimumot.'; return; }
       const dayInp = form.querySelector('input[name=day]:checked');
       if (!dayInp) { err.textContent = 'Válassz kiszállítási napot.'; return; }
-      if (total < +dayInp.getAttribute('data-min')) { err.textContent = 'Erre a járatra a minimum ' + ft(+dayInp.getAttribute('data-min')) + '. Válassz másik napot, vagy tegyél még a kosárba.'; return; }
+      if (total < +dayInp.getAttribute('data-min')) { err.textContent = 'Ide a rendelési minimum ' + ft(+dayInp.getAttribute('data-min')) + '. Tegyél még a kosárba.'; return; }
       const fd = new FormData(form);
       const orders = store.get('bg_orders', []);
       const id = String(1050 + orders.filter((o) => !o.demo).length);

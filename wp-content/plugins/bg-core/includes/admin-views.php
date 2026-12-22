@@ -478,7 +478,7 @@ function bg_view_zones() {
 	}
 	echo '<p><strong>Új település bekapcsolása:</strong> pipáld be az „Aktív” oszlopban, és mentsd: a vásárlók azonnal választhatják. A kikapcsolt település megmarad a táblában, csak nem rendelhető.</p>';
 	echo '<p>Ez a tábla vezérli a pénztárt (választható napok, minimum, irányítószám-ellenőrzés), a kosársávot és a Szállítás oldalt.<br>';
-	echo 'Járat formátuma: <code>kedd:10000, péntek:5000</code> (heti járat a nap nevével) vagy <code>2026-12-21:10000</code> (egyszeri járat dátummal). Irányítószámok vesszővel; Budapest: <code>1</code> (minden 1-gyel kezdődő).</p>';
+	echo 'Járat formátuma: <code>kedd:10000, péntek:10000</code> (heti járat a nap nevével; egy település minimuma minden napon ugyanannyi) vagy <code>2026-12-21:10000</code> (egyszeri járat dátummal). Irányítószámok vesszővel; Budapest: <code>1</code> (minden 1-gyel kezdődő).</p>';
 	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 	wp_nonce_field( 'bg_zones_save' );
 	echo '<input type="hidden" name="action" value="bg_zones_save">';
@@ -525,6 +525,10 @@ add_action( 'admin_post_bg_zones_save', function () {
 		$runs = bg_parse_runs( sanitize_text_field( $r['runs'] ?? '' ) );
 		if ( null === $runs || ! $runs ) {
 			$errors[] = $name . ': hibás járat';
+			continue;
+		}
+		if ( count( array_unique( array_column( $runs, 'min' ) ) ) > 1 ) {
+			$errors[] = $name . ': minden járatnapon ugyanannyi legyen a minimum';
 			continue;
 		}
 		$zips = array_values( array_filter( array_map( function ( $z ) {

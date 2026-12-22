@@ -3,8 +3,8 @@
  * Kiszállítás: települések, járatok, rendelési határidő és minimum.
  *
  * Szabály (a mostani bgmangalica.hu szerint): kiszállítás a település járatnapján,
- * rendelés a kiszállítást megelőző napon déli 12 óráig. Minden járatnak saját
- * rendelési minimuma van (pl. Budapest: kedd 10 000 Ft, péntek 5 000 Ft). Szállítási díj nincs.
+ * rendelés a kiszállítást megelőző napon déli 12 óráig. Egy település
+ * rendelési minimuma minden járatnapján ugyanannyi (az admin mentéskor ellenőrzi). Szállítási díj nincs.
  *
  * Az adatok a data/towns.json-ból jönnek; a `bg_towns` opció (ha létezik) felülírja,
  * így az admin felületről is szerkeszthető lesz.
@@ -194,7 +194,7 @@ final class BG_Delivery {
 		}
 		if ( $subtotal < (int) $run['min'] ) {
 			/* translators: %s: minimum összeg */
-			return sprintf( __( 'Erre a járatra a rendelési minimum %s. Tegyél még a kosárba, vagy válassz másik napot.', 'bg-core' ), self::ft( (int) $run['min'] ) );
+			return sprintf( __( 'Erre a településre a rendelési minimum %s. Tegyél még a kosárba.', 'bg-core' ), self::ft( (int) $run['min'] ) );
 		}
 		return null;
 	}

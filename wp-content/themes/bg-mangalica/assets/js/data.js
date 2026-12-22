@@ -194,7 +194,7 @@ BG.videos = {
 BG.featured = ['fustolt-csemege-kolbasz', 'kolozsvari-szalonna', 'csontos-tarja', 'grillkolbasz-magyaros', 'paprikas-szalami', 'tepertokrem', 'szuz', 'tomahawk'];
 
 /* Szállítás – pontosan a mostani bgmangalica.hu (OneMin) szerint: kiszállítás kedd–péntek,
-   rendelés a kiszállítást megelőző napon délig. Szállítási díj nincs, településenként és járatonként rendelési minimum van. */
+   rendelés a kiszállítást megelőző napon délig. Szállítási díj nincs, településenként egy rendelési minimum van, minden járatnapon ugyanannyi. */
 BG.cutoffHour = 12;
 
 BG.areas = [
