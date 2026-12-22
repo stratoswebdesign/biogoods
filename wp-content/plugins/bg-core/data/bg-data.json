@@ -789,12 +789,12 @@
   },
   {
    "id": "virsli",
-   "name": "Virsli, 5 pár (ehető kollagénben)",
+   "name": "Virsli",
    "cat": "felvagottak",
    "occ": [
     "reggelire"
    ],
-   "pack": "500 g",
+   "pack": "5 pár (500 g)",
    "price": 3400,
    "unit": 6800,
    "img": "virsli",
@@ -803,12 +803,12 @@
   },
   {
    "id": "fustolt-virsli",
-   "name": "Füstölt virsli, 5 pár",
+   "name": "Füstölt virsli",
    "cat": "felvagottak",
    "occ": [
     "reggelire"
    ],
-   "pack": "500 g",
+   "pack": "5 pár (500 g)",
    "price": 3400,
    "unit": 6800,
    "img": "fustolt-virsli",

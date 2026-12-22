@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const BG_MIGRATION = '0.13.0';
+const BG_MIGRATION = '0.13.2';
 
 add_action( 'init', function () {
 	if ( version_compare( (string) get_option( 'bg_migration', '0' ), BG_MIGRATION, '>=' ) || wp_installing() || ! function_exists( 'wc_get_products' ) ) {
@@ -26,7 +26,11 @@ add_action( 'init', function () {
 	if ( ! add_option( 'bg_migration_lock', time(), '', false ) ) {
 		return;
 	}
-	bg_migrate_0130();
+	if ( version_compare( (string) get_option( 'bg_migration', '0' ), '0.13.0', '<' ) ) {
+		bg_migrate_0130();
+		update_option( 'bg_migration', '0.13.0' );
+	}
+	bg_migrate_0132();
 	update_option( 'bg_migration', BG_MIGRATION );
 	delete_option( 'bg_migration_lock' );
 	bg_catalog_flush();
@@ -129,6 +133,23 @@ function bg_migrate_0130() {
 		( new BG_Installer() )->import_products( BG_CORE_DIR . '/data/bg-data.json', get_template_directory() . '/assets/img', 0, 0, array( 'veres-hurka' ) );
 	} elseif ( 'draft' === $p->get_status() ) {
 		$p->set_status( 'publish' );
+		$p->save();
+	}
+}
+
+/** 2026-12-22: a virslik neve egyszerűen Virsli / Füstölt virsli; a „5 pár” a kiszerelésbe kerül. */
+function bg_migrate_0132() {
+	foreach ( array( 'virsli' => 'Virsli', 'fustolt-virsli' => 'Füstölt virsli' ) as $slug => $name ) {
+		$post = get_page_by_path( $slug, OBJECT, 'product' );
+		$p    = $post ? wc_get_product( $post->ID ) : null;
+		if ( ! $p ) {
+			continue;
+		}
+		$p->set_name( $name );
+		if ( '500 g' === (string) $p->get_meta( '_bg_pack' ) ) {
+			$p->update_meta_data( '_bg_pack', '5 pár (500 g)' );
+			$p->set_short_description( '5 pár (500 g) · ' . number_format( (float) $p->get_meta( '_bg_unit' ), 0, ',', ' ' ) . ' Ft/kg' );
+		}
 		$p->save();
 	}
 }

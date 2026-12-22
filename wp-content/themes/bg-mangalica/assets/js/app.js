@@ -318,7 +318,7 @@
     const foot = document.createElement('footer');
     foot.className = 'site-footer';
     foot.innerHTML = '<div class="wrap cols">' +
-      '<div class="about"><img src="' + url('assets/img/site/logo.png') + '" alt="Bio-Goods Mangalica" style="width:110px;height:auto"><p>Mangalica-tenyésztés és -feldolgozás Gesztelyről, saját hűtött autókkal házhoz.</p></div>' +
+      '<div class="about"><img src="' + url('assets/img/site/logo.png') + '" alt="Bio-Goods Mangalica" style="width:110px;height:auto"><p>Mangalicát tenyésztünk, Gesztelyen dolgozzuk fel, és mi visszük házhoz.</p></div>' +
       '<nav aria-label="Termékek"><p class="h">Termékek</p>' + BG.categories.map((c) => '<a href="' + url('termekek.html?kategoria=' + c.id) + '">' + esc(c.name) + '</a>').join('') + '</nav>' +
       '<nav aria-label="Vásárlás"><p class="h">Vásárlás</p><a href="' + url('szallitas.html') + '">Szállítási területek</a><a href="' + url('fizetes.html') + '">Fizetési módok</a><a href="' + url('gyik.html') + '">Gyakori kérdések</a><a href="' + url('cegeknek.html') + '">Cégeknek</a><a href="' + url('ceges-ajandek.html') + '">Céges ajándék</a><a href="' + url('aszf.html') + '">ÁSZF</a><a href="' + url('adatkezeles.html') + '">Adatkezelési tájékoztató</a><a href="' + url('sutik.html') + '">Süti-tájékoztató</a><a href="#" data-cookie-settings>Sütibeállítások</a><a href="' + url('elallas.html') + '">Elállás a szerződéstől</a></nav>' +
       '<nav aria-label="Bio-Goods"><p class="h">Bio-Goods</p><a href="' + url('a-gazdasag.html') + '">A gazdaság</a><a href="' + url('dijaink.html') + '">Díjaink</a><a href="' + url('receptek.html') + '">Receptek</a><a href="' + url('kapcsolat.html') + '">Kapcsolat</a></nav>' +
