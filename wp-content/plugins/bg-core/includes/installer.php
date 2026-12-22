@@ -187,12 +187,13 @@ class BG_Installer {
 	 * ## OPTIONS
 	 * <json>
 	 * : A demó data.js-éből exportált JSON.
+	 * ($only: csak ezek az azonosítók; ilyenkor a kategóriák nevét és leírását nem írja felül.)
 	 * [--images=<mappa>]
 	 * : A demó assets/img mappája; ha megadod, a fotók a médiatárba kerülnek (kiemelt kép + galéria).
 	 *
 	 * @subcommand import-products
 	 */
-	public function import_products( $json_file, $imgdir = '', $offset = 0, $limit = 0 ) {
+	public function import_products( $json_file, $imgdir = '', $offset = 0, $limit = 0, array $only = array() ) {
 		$data = json_decode( file_get_contents( $json_file ), true );
 		if ( ! $data ) {
 			return new WP_Error( 'bg_json', 'Nem olvasható a JSON.' );
@@ -212,15 +213,18 @@ class BG_Installer {
 				$id = is_wp_error( $r ) ? 0 : $r['term_id'];
 			} else {
 				$id = $t->term_id;
-				wp_update_term( $id, 'product_cat', array( 'name' => $c['name'], 'description' => $c['intro'] ?? '' ) );
+				$only || wp_update_term( $id, 'product_cat', array( 'name' => $c['name'], 'description' => $c['intro'] ?? '' ) );
 			}
-			update_term_meta( $id, 'order', $i );
+			$only || update_term_meta( $id, 'order', $i );
 			$cat_ids[ $c['id'] ] = $id;
 		}
 
 		$n = 0;
 		foreach ( $data['products'] as $order => $p ) {
 			if ( $order < $offset || ( $limit && $order >= $offset + $limit ) ) {
+				continue;
+			}
+			if ( $only && ! in_array( $p['id'], $only, true ) ) {
 				continue;
 			}
 			$existing = get_page_by_path( $p['id'], OBJECT, 'product' );
@@ -250,7 +254,17 @@ class BG_Installer {
 			$A = $data['adatlap'][ $p['id'] ] ?? null;
 			update_post_meta( $id, '_bg_occ', $p['occ'] ?? array() );
 			update_post_meta( $id, '_bg_pack', $p['pack'] ?? '' );
-			update_post_meta( $id, '_bg_unit', $p['unit'] ?? '' );
+			$unit = $p['unit'] ?? '';
+			if ( $unit && ! empty( $p['old'] ) && $p['old'] > $p['price'] ) {
+				$unit = round( $unit * $p['old'] / $p['price'] ); // A tárolt kilóár a normál árhoz tartozik, akciónál a katalógus arányosítja.
+			}
+			update_post_meta( $id, '_bg_unit', $unit );
+			if ( isset( $p['cw'] ) ) {
+				update_post_meta( $id, '_bg_cw', $p['cw'] ? 'yes' : 'no' );
+			}
+			if ( isset( $p['ud'] ) ) {
+				update_post_meta( $id, '_bg_unit_disp', (string) $p['ud'] );
+			}
 			update_post_meta( $id, '_bg_img', $p['img'] ?? $p['id'] );
 			foreach ( array( 'tag', 'variant' ) as $k ) {
 				update_post_meta( $id, '_bg_' . $k, $p[ $k ] ?? '' );
@@ -304,6 +318,7 @@ class BG_Installer {
 			$prod->set_image_id( array_shift( $ids ) );
 			$prod->set_gallery_image_ids( $ids );
 			$prod->save();
+			update_post_meta( $prod->get_id(), '_bg_photo_base', bg_photo_signature( $prod ) );
 		}
 	}
 

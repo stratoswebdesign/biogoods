@@ -26,7 +26,8 @@ function bg_pickup_info() {
 
 /**
  * Zárva tartott napok (Y-m-d). Alapérték: az ünnepi zárva tartás (Petra, 2026-12-02: dec. 24–27. és jan. 1–3.).
- * A `bg_pickup_closed` opcióval felülírható.
+ * A `bg_pickup_closed` opcióval felülírható (admin: Kiszállítási területek → Szünnapok). A házhozszállításra is
+ * érvényes: szünnapon nincs heti járat.
  */
 function bg_pickup_closed_days() {
 	$opt = get_option( 'bg_pickup_closed' );

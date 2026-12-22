@@ -82,7 +82,7 @@ function bg_weights_box( $post_or_order ) {
 	echo '<table class="widefat striped"><thead><tr><th>Termék</th><th>Db</th><th>Rendelt kiszerelés</th><th>Kilóár</th><th>Eredeti ár</th><th>Mért súly (g)</th><th>Új ár</th></tr></thead><tbody>';
 	foreach ( $rows as $item_id => $item ) {
 		$pid    = $item->get_product_id();
-		$unit   = (float) ( $item->get_meta( '_bg_unit' ) ?: get_post_meta( $pid, '_bg_unit', true ) );
+		$unit   = (float) ( $item->get_meta( '_bg_unit' ) ?: bg_cw_unit( $pid ) );
 		$orig   = $item->get_meta( '_bg_orig_total' );
 		$orig   = '' !== $orig ? (float) $orig : (float) $item->get_total();
 		$weight = $item->get_meta( '_bg_weight_g' );
@@ -123,7 +123,9 @@ add_action( 'woocommerce_process_shop_order_meta', function ( $order_id ) {
 		if ( '' === $orig ) {
 			$orig = (float) $item->get_total();
 			$item->update_meta_data( '_bg_orig_total', $orig );
-			$item->update_meta_data( '_bg_unit', (float) get_post_meta( $item->get_product_id(), '_bg_unit', true ) );
+			if ( ! (float) $item->get_meta( '_bg_unit' ) ) {
+				$item->update_meta_data( '_bg_unit', bg_cw_unit( $item->get_product_id() ) );
+			}
 		}
 		$unit = (float) $item->get_meta( '_bg_unit' );
 		if ( '' === $grams || ! $unit ) {
@@ -147,6 +149,13 @@ add_action( 'woocommerce_process_shop_order_meta', function ( $order_id ) {
 		$order->save();
 	}
 }, 20 );
+
+/* A rendeléskor érvényes (akciós) kilóár a tételen marad, így egy későbbi árváltozás nem írja át a mérlegelést. */
+add_action( 'woocommerce_checkout_create_order_line_item', function ( $item, $key, $values ) {
+	if ( ! empty( $values['product_id'] ) && bg_is_weighted( $values['product_id'] ) ) {
+		$item->update_meta_data( '_bg_unit', bg_cw_unit( $values['product_id'] ) );
+	}
+}, 10, 3 );
 
 /* A belső mezők ne látszódjanak a vásárlónak (a „Mért súly” igen). */
 add_filter( 'woocommerce_hidden_order_itemmeta', function ( $hidden ) {

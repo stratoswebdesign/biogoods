@@ -24,6 +24,13 @@ Ez a `wordpress` ág az éles webshop kódja. A `main` ág a jóváhagyott demó
   - `cli.php` – `wp bg setup`, `wp bg import-products`, `wp bg import-coupons`
 - `tools/` – a demó adatainak exportja (`export.js` → `bg-data.json`) és a böngészős tesztek (`smoke.py`, `e2e.py`)
 
+## Termékadatok és fotók módosítása frissítéssel
+
+- A teljes Termékimport minden termékadatot felülír (az iroda módosításait is). Egy-egy termék kért változtatása ezért egyszeri lépésként a `bg-core/includes/migrations.php`-ba kerül, és ugyanaz az érték a sablon `data.js`-ébe is; utána `node tools/export.js`, majd `cp tools/bg-data.json wp-content/plugins/bg-core/data/`.
+- `_bg_unit` = a normál (nem akciós) ár szerinti kilóár. Akciónál a katalógus és a mérlegelés arányosítja (`bg_cw_unit()`).
+- Fotók: a webshop a sablon képeit mutatja, amíg a termék WooCommerce-képei az importáltak (`_bg_photo_base` ujjlenyomat). Ha az adminban képet cserélnek, onnantól a WooCommerce képei látszanak mindenhol.
+- Szünnapok (`bg_pickup_closed`): a házhozszállításra és az átvételre is érvényesek. Értesítősáv: `bg_notice` opció.
+
 ## Telepítés (Kinsta)
 
 1. WordPress telepítése a MyKinsta felületen (PHP 8.3, magyar nyelv), WooCommerce bővítmény.

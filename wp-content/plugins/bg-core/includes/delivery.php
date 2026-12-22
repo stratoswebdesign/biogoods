@@ -128,9 +128,10 @@ final class BG_Delivery {
 		if ( ! $day ) {
 			return null;
 		}
-		$dow = (int) $day->format( 'w' ); // 0 = vasárnap … 6 = szombat (mint a JS getDay)
+		$dow    = (int) $day->format( 'w' ); // 0 = vasárnap … 6 = szombat (mint a JS getDay)
+		$closed = in_array( $ymd, bg_pickup_closed_days(), true ); // Szünnapon csak a dátummal felvett egyszeri járat megy.
 		foreach ( $town['runs'] as $run ) {
-			if ( isset( $run['date'] ) ? $run['date'] === $ymd : ( isset( $run['day'] ) && (int) $run['day'] === $dow ) ) {
+			if ( isset( $run['date'] ) ? $run['date'] === $ymd : ( ! $closed && isset( $run['day'] ) && (int) $run['day'] === $dow ) ) {
 				return $run;
 			}
 		}

@@ -15,7 +15,7 @@
 defined( 'ABSPATH' ) || exit;
 
 const BG_STAFF_ROLE         = 'bg_kezelo';
-const BG_STAFF_CAPS_VERSION = '1';
+const BG_STAFF_CAPS_VERSION = '2';
 
 /** A boltkezelő jogai közül ezeket NEM kapja meg a kezelő. */
 function bg_staff_removed_caps() {
@@ -30,8 +30,6 @@ function bg_staff_removed_caps() {
 		'edit_others_posts', 'edit_others_pages', 'publish_posts', 'publish_pages', 'delete_posts', 'delete_pages',
 		'delete_private_pages', 'delete_private_posts', 'delete_published_pages', 'delete_published_posts',
 		'delete_others_posts', 'delete_others_pages', 'read_private_pages', 'read_private_posts', 'manage_categories', 'manage_links',
-		// Rendelés végleges törlése: csak lomtárba tehetnek.
-		'delete_others_shop_orders', 'delete_published_shop_orders', 'delete_private_shop_orders',
 		'level_9', 'level_8', 'level_7', 'level_6', 'level_5', 'level_4', 'level_3', 'level_2', 'level_1',
 	);
 }

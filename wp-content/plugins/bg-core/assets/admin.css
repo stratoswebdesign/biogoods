@@ -189,6 +189,7 @@ body.bg-con .subsubsub li{font-size:0}
 body.bg-con .subsubsub a{display:inline-flex;gap:4px;align-items:center;height:28px;padding:0 12px;border-radius:8px;border:1px solid var(--bg-line);background:#fff;color:var(--bg-black);font-size:12px;font-weight:600}
 body.bg-con .subsubsub a .count{color:var(--bg-muted);font-weight:500}
 body.bg-con .subsubsub a.current{background:var(--bg-red);border-color:var(--bg-red);color:#fff}
+body.bg-con .subsubsub .trash a.current{color:#fff}
 body.bg-con .subsubsub a.current .count{color:#fff}
 body.bg-con p.search-box{display:flex;gap:8px;margin:4px 0 0}
 body.bg-con mark.order-status{border-radius:999px;font-size:12px;font-weight:600;line-height:24px}
@@ -358,3 +359,10 @@ body.bg-con .bg-adm table a:hover,body.bg-con .bg-c table a:hover,body.bg-con .b
 .bg-side__logo img{height:44px;width:auto;display:block}
 .bg-side__brand b{font-family:'Oswald','Arial Narrow',sans-serif;font-weight:500;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--bg-yellow);line-height:22px}
 @media screen and (max-width:782px){.bg-top__brand b{display:none}}
+
+/* Rendeléssor törlés gombbal */
+.bg-c .bg-ord-row{display:flex;align-items:stretch;border-bottom:1px solid var(--bg-line-2)}
+.bg-c .bg-ord-row:last-child{border-bottom:0}
+.bg-c .bg-ord-row .bg-ord{flex:1;min-width:0;border-bottom:0}
+.bg-c .bg-ord-del{display:flex;align-items:center;padding:0 16px 0 4px;color:var(--bg-red);font-weight:500;text-decoration:none;white-space:nowrap}
+.bg-c .bg-ord-del:hover,.bg-c .bg-ord-del:focus{text-decoration:underline;color:var(--bg-red)}

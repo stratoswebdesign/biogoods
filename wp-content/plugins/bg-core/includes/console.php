@@ -100,7 +100,7 @@ function bg_con_nav() {
 			array( 'Kiszállítási területek', $a( 'bg-zones' ), 'edit_shop_orders', 'page:bg-zones' ),
 		) ),
 		array( 'Bolt adatai', 'store', array(
-			array( 'Általános', $a( 'bg-shop' ), 'edit_shop_orders', 'page:bg-shop' ),
+			array( 'Általános és értesítősáv', $a( 'bg-shop' ), 'edit_shop_orders', 'page:bg-shop' ),
 			array( 'Bolt és cím (WooCommerce)', admin_url( 'admin.php?page=wc-settings' ), 'manage_woocommerce', array( 'screen:woocommerce_page_wc-settings' ) ),
 			array( 'E-mail értesítések', admin_url( 'admin.php?page=wc-settings&tab=email' ), 'manage_woocommerce', '' ),
 			array( 'Médiatár', admin_url( 'upload.php' ), 'upload_files', array( 'screen:upload' ) ),
@@ -418,7 +418,7 @@ function bg_con_status_pill( WC_Order $o ) {
 function bg_con_order_row( WC_Order $o, $time_fmt = 'H:i' ) {
 	$created = $o->get_date_created();
 	$address = trim( $o->get_billing_postcode() . ' ' . $o->get_billing_city() . ', ' . $o->get_billing_address_1() . ' ' . $o->get_billing_address_2(), ' ,' );
-	echo '<a class="bg-ord st-' . esc_attr( $o->get_status() ) . '" href="' . esc_url( $o->get_edit_order_url() ) . '">';
+	echo '<div class="bg-ord-row"><a class="bg-ord st-' . esc_attr( $o->get_status() ) . '" href="' . esc_url( $o->get_edit_order_url() ) . '">';
 	echo '<span class="bg-ord__no">' . esc_html( $o->get_order_number() ) . '</span>';
 	echo '<span><strong>' . esc_html( bg_con_name( $o ) ) . '</strong>' . ( $o->get_billing_company() ? '<br><span class="bg-muted">' . esc_html( $o->get_billing_company() ) . '</span>' : '' ) . '</span>';
 	echo '<span>' . esc_html( bg_con_where( $o ) ) . '<br><span class="bg-muted">' . esc_html( $address ) . '</span></span>';
@@ -427,7 +427,7 @@ function bg_con_order_row( WC_Order $o, $time_fmt = 'H:i' ) {
 	echo '<span><span class="bg-pill">' . esc_html( $o->get_payment_method_title() ) . '</span></span>';
 	echo '<span>' . bg_con_status_pill( $o ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '<span class="bg-ord__sum">' . esc_html( BG_Delivery::ft( $o->get_total() ) ) . '</span>';
-	echo '</a>';
+	echo '</a>' . bg_order_trash_button( $o ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 }
 
 function bg_con_match( WC_Order $o, $q ) {
@@ -474,6 +474,7 @@ function bg_con_fresh() {
 	} ) );
 
 	bg_con_head( 'Friss rendelések', 'A még fel nem dolgozott rendelések (Feldolgozás alatt és Függőben), a legújabb elöl. Teljesítésre vagy lemondásra eltűnnek innen. Az oldal percenként frissül.', '<a class="button" href="' . esc_url( admin_url( 'admin.php?page=bg-orders' ) ) . '">Összes rendelés</a>' );
+	bg_order_trash_notice();
 	echo '<div class="bg-tiles"><div class="bg-tile"><small>Feldolgozatlan</small><b>' . count( $orders ) . '</b></div><div class="bg-tile"><small>Ebből ma érkezett</small><b>' . (int) $new . '</b></div><div class="bg-tile"><small>Függőben</small><b>' . (int) $hold . '</b></div><div class="bg-tile"><small>Feldolgozatlan érték</small><b>' . esc_html( BG_Delivery::ft( $sum ) ) . '</b></div></div>';
 	echo '<form method="get" class="bg-panel bg-filter bg-row"><input type="hidden" name="page" value="bg-fresh"><label style="flex:1">Keresés<input type="search" name="q" value="' . esc_attr( $q ) . '" placeholder="Név, telefonszám, település, rendelésszám, kupon…" style="width:100%"></label><button class="button button-primary">Keresés</button></form>';
 	echo '<div class="bg-list"><div class="bg-list__head">Feldolgozatlan rendelések · ' . count( $list ) . '</div>';
@@ -545,7 +546,8 @@ function bg_con_orders() {
 	}, $orders ) );
 	$csv    = wp_nonce_url( add_query_arg( array_merge( $f, array( 'action' => 'bg_con_orders_csv' ) ), admin_url( 'admin-post.php' ) ), 'bg_con_csv' );
 
-	bg_con_head( 'Összes rendelés', count( $orders ) . ' találat a jelenlegi szűrőkkel · ' . BG_Delivery::ft( $sum ) . ' (lemondott és sikertelen nélkül)', '<a class="button" href="' . esc_url( $csv ) . '">CSV export</a>' );
+	bg_con_head( 'Összes rendelés', count( $orders ) . ' találat a jelenlegi szűrőkkel · ' . BG_Delivery::ft( $sum ) . ' (lemondott és sikertelen nélkül)', '<a class="button" href="' . esc_url( bg_staff_orders_url( array( 'status' => 'trash', 'post_status' => 'trash' ) ) ) . '">Lomtár</a> <a class="button" href="' . esc_url( $csv ) . '">CSV export</a>' );
+	bg_order_trash_notice();
 	echo '<form method="get" class="bg-panel bg-filter"><input type="hidden" name="page" value="bg-orders"><div class="bg-row">';
 	echo '<label>Dátum szerint<select name="by"><option value="created">Leadás napja</option><option value="day"' . selected( $f['by'], 'day', false ) . '>Kiszállítás / átvétel napja</option></select></label>';
 	echo '<label>Időpont (tól)<input type="date" name="from" value="' . esc_attr( $f['from'] ) . '"></label>';
@@ -679,6 +681,23 @@ function bg_con_categories() {
 	return $out;
 }
 
+/** Az inaktív (a webshopban nem látszó) termékek listája a Termékek oldal tetején. */
+function bg_con_inactive_panel() {
+	$off = wc_get_products( array( 'limit' => 500, 'status' => array( 'draft', 'pending', 'private' ), 'orderby' => 'title', 'order' => 'ASC' ) );
+	echo '<section class="bg-panel"><div class="bg-panel__head"><h2>Inaktív termékek · ' . count( $off ) . '</h2>' . ( $off ? '<a class="button button-small" href="' . esc_url( admin_url( 'admin.php?page=bg-stock&state=off' ) ) . '">Bekapcsolás</a>' : '' ) . '</div>';
+	if ( ! $off ) {
+		echo '<p class="bg-muted" style="margin:0">Minden termék látszik a webshopban.</p></section>';
+		return;
+	}
+	echo '<p class="bg-muted">Ezek a termékek nem látszanak a webshopban. Bekapcsolni az Eladható mennyiség táblában, az „Aktív” pipával lehet.</p><table class="bg-t"><thead><tr><th>Termék</th><th>Kategória</th><th class="num">Ár</th><th>Fotó</th></tr></thead><tbody>';
+	foreach ( $off as $p ) {
+		echo '<tr><td><a href="' . esc_url( get_edit_post_link( $p->get_id() ) ) . '"><strong>' . esc_html( $p->get_name() ) . '</strong></a> <span class="bg-pill bad">Inaktív</span></td>';
+		echo '<td>' . esc_html( wp_strip_all_tags( wc_get_product_category_list( $p->get_id() ) ) ) . '</td><td class="num">' . ( '' !== $p->get_price() ? esc_html( BG_Delivery::ft( $p->get_price() ) ) : '–' ) . '</td>';
+		echo '<td>' . ( $p->get_image_id() ? 'van' : '<span style="color:#B30024">nincs</span>' ) . '</td></tr>';
+	}
+	echo '</tbody></table></section>';
+}
+
 function bg_con_products() {
 	if ( ! current_user_can( 'edit_products' ) ) {
 		wp_die( 'Nincs jogosultság.' );
@@ -690,6 +709,7 @@ function bg_con_products() {
 	$new .= ' <a class="button" href="' . esc_url( admin_url( 'admin.php?page=bg-stock' ) ) . '">Tömeges módosítás</a>';
 	bg_con_head( 'Termékek', 'Termékkategóriák és termékek. Ár, készlet, aktív és kiemelt állapot egy helyen: Eladható mennyiség / Tömeges módosítás.', $new );
 	echo '<form method="get" action="' . esc_url( admin_url( 'edit.php' ) ) . '" class="bg-panel bg-row"><input type="hidden" name="post_type" value="product"><label style="flex:1">Termék keresése<input type="search" name="s" placeholder="Terméknév vagy cikkszám" style="width:100%"></label><button class="button button-primary">Keresés</button></form>';
+	bg_con_inactive_panel();
 	echo '<div class="bg-cats">';
 	foreach ( bg_con_categories() as $c ) {
 		$t        = $c['term'];
@@ -716,6 +736,7 @@ function bg_con_stock() {
 	$cat     = absint( bg_req( 'cat' ) );
 	$q       = bg_req( 'q' );
 	$tracked = '1' === bg_req( 'tracked' );
+	$state   = in_array( bg_req( 'state' ), array( 'on', 'off' ), true ) ? bg_req( 'state' ) : '';
 	$msg     = get_transient( 'bg_con_msg_' . get_current_user_id() );
 	delete_transient( 'bg_con_msg_' . get_current_user_id() );
 
@@ -730,6 +751,11 @@ function bg_con_stock() {
 	if ( '' !== $q ) {
 		$products = array_filter( $products, function ( $p ) use ( $q ) {
 			return false !== mb_stripos( $p->get_name() . ' ' . $p->get_sku(), $q );
+		} );
+	}
+	if ( $state ) {
+		$products = array_filter( $products, function ( $p ) use ( $state ) {
+			return ( 'publish' === $p->get_status() ) === ( 'on' === $state );
 		} );
 	}
 	if ( $tracked ) {
@@ -758,7 +784,7 @@ function bg_con_stock() {
 	foreach ( get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) ) as $t ) {
 		echo '<option value="' . (int) $t->term_id . '"' . selected( $cat, $t->term_id, false ) . '>' . esc_html( $t->name ) . '</option>';
 	}
-	echo '</select></label><label style="flex:1">Keresés<input type="search" name="q" value="' . esc_attr( $q ) . '" placeholder="Terméknév vagy cikkszám"></label><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" name="tracked" value="1"' . checked( $tracked, true, false ) . '> Csak készletkövetett</label><button class="button button-primary">Szűrés</button></form>';
+	echo '</select></label><label>Láthatóság<select name="state"><option value="">Mind</option><option value="on"' . selected( $state, 'on', false ) . '>Csak aktív</option><option value="off"' . selected( $state, 'off', false ) . '>Csak inaktív</option></select></label><label style="flex:1">Keresés<input type="search" name="q" value="' . esc_attr( $q ) . '" placeholder="Terméknév vagy cikkszám"></label><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" name="tracked" value="1"' . checked( $tracked, true, false ) . '> Csak készletkövetett</label><button class="button button-primary">Szűrés</button></form>';
 
 	if ( ! $products ) {
 		echo '<p class="bg-muted">Nincs a szűrőknek megfelelő termék.</p></div>';
@@ -766,7 +792,7 @@ function bg_con_stock() {
 	}
 	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 	wp_nonce_field( 'bg_con_stock' );
-	echo '<input type="hidden" name="action" value="bg_con_stock"><input type="hidden" name="back" value="' . esc_attr( add_query_arg( array( 'page' => 'bg-stock', 'cat' => $cat, 'q' => $q, 'tracked' => $tracked ? 1 : null ), admin_url( 'admin.php' ) ) ) . '">';
+	echo '<input type="hidden" name="action" value="bg_con_stock"><input type="hidden" name="back" value="' . esc_attr( add_query_arg( array( 'page' => 'bg-stock', 'cat' => $cat, 'q' => $q, 'tracked' => $tracked ? 1 : null, 'state' => $state ?: null ), admin_url( 'admin.php' ) ) ) . '">';
 	echo '<table class="bg-t"><thead><tr><th>Termék</th><th>Aktív</th><th>Kiemelt</th><th class="num">Ár (Ft)</th><th class="num">Akciós ár (Ft)</th><th>ÁFA</th><th>Készletkövetés</th><th class="num">Eladható mennyiség</th><th>Állapot</th></tr></thead><tbody>';
 	foreach ( $groups as $gname => $items ) {
 		echo '<tr class="bg-cat"><td colspan="9">' . esc_html( $gname ) . ' (' . count( $items ) . ')</td></tr>';
@@ -774,7 +800,7 @@ function bg_con_stock() {
 			$id     = $p->get_id();
 			$active = 'publish' === $p->get_status();
 			$simple = $p->is_type( 'simple' );
-			echo '<tr class="' . ( $active ? '' : 'is-off' ) . '"><td><a href="' . esc_url( get_edit_post_link( $id ) ) . '"><strong>' . esc_html( $p->get_name() ) . '</strong></a>' . ( $p->get_sku() ? '<br><span class="bg-muted">' . esc_html( $p->get_sku() ) . '</span>' : '' ) . '<input type="hidden" name="ids[]" value="' . (int) $id . '"></td>';
+			echo '<tr class="' . ( $active ? '' : 'is-off' ) . '"><td><a href="' . esc_url( get_edit_post_link( $id ) ) . '"><strong>' . esc_html( $p->get_name() ) . '</strong></a>' . ( $active ? '' : ' <span class="bg-pill bad">Inaktív</span>' ) . ( $p->get_sku() ? '<br><span class="bg-muted">' . esc_html( $p->get_sku() ) . '</span>' : '' ) . '<input type="hidden" name="ids[]" value="' . (int) $id . '"></td>';
 			echo '<td><input type="checkbox" name="active[' . (int) $id . ']" value="1"' . checked( $active, true, false ) . ' aria-label="Aktív"></td>';
 			echo '<td><input type="checkbox" name="featured[' . (int) $id . ']" value="1"' . checked( $p->get_featured(), true, false ) . ' aria-label="Kiemelt"></td>';
 			if ( $simple ) {
@@ -1128,6 +1154,31 @@ add_action( 'admin_post_bg_con_featured', function () {
 
 /* ---------- Bolt adatai: Általános ---------- */
 
+/** Értesítősáv: a webshop fejléce felett megjelenő, szerkeszthető sor. */
+function bg_con_notice_panel() {
+	$n = bg_notice();
+	echo '<section class="bg-panel" id="ertesitosav"><div class="bg-panel__head"><h2>Értesítősáv a fejléc felett</h2><span class="bg-pill ' . ( $n['on'] ? 'ok' : '' ) . '">' . ( $n['on'] ? 'Látszik' : 'Kikapcsolva' ) . '</span></div>';
+	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="bg_con_notice">';
+	wp_nonce_field( 'bg_con_notice' );
+	echo '<p class="bg-muted">Ide írhatjátok a frissítéseket: ünnepi nyitvatartás, új termék, akció. A webshop minden oldalán legfelül látszik, a telefonszámra mobilon koppintva hívás indul.</p>';
+	echo '<p><textarea name="text" rows="2" maxlength="200" style="width:100%" aria-label="Az értesítősáv szövege">' . esc_textarea( $n['text'] ) . '</textarea></p>';
+	echo '<div class="bg-row"><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" name="on" value="1"' . checked( $n['on'], true, false ) . '> Látszik a webshopban</label><button class="button button-primary">Mentés</button></div></form></section>';
+}
+
+add_action( 'admin_post_bg_con_notice', function () {
+	if ( ! current_user_can( 'edit_shop_orders' ) ) {
+		wp_die( 'Nincs jogosultság.' );
+	}
+	check_admin_referer( 'bg_con_notice' );
+	$text = mb_substr( trim( preg_replace( '/\s+/u', ' ', sanitize_textarea_field( wp_unslash( $_POST['text'] ?? '' ) ) ) ), 0, 200 );
+	update_option( 'bg_notice', array( 'on' => ! empty( $_POST['on'] ) && '' !== $text, 'text' => $text ) );
+	bg_catalog_flush();
+	bg_purge_page_cache();
+	set_transient( 'bg_con_msg_' . get_current_user_id(), 'Az értesítősáv mentve, a webshopban azonnal érvényes.', 60 );
+	wp_safe_redirect( admin_url( 'admin.php?page=bg-shop' ) );
+	exit;
+} );
+
 function bg_con_shop() {
 	if ( ! current_user_can( 'edit_shop_orders' ) ) {
 		wp_die( 'Nincs jogosultság.' );
@@ -1153,6 +1204,7 @@ function bg_con_shop() {
 	if ( $msg ) {
 		echo '<div class="bg-msg">' . esc_html( $msg ) . '</div>';
 	}
+	bg_con_notice_panel();
 	echo '<section class="bg-panel"><div class="bg-panel__head"><h2>Általános</h2>' . ( $can ? '<a class="button button-small" href="' . esc_url( admin_url( 'admin.php?page=wc-settings' ) ) . '">Szerkesztés</a>' : '' ) . '</div><table class="bg-t bg-kv"><tbody>';
 	foreach ( $rows as $k => $v ) {
 		echo '<tr><th>' . esc_html( $k ) . '</th><td>' . esc_html( $v ) . '</td></tr>';
@@ -1192,6 +1244,13 @@ function bg_con_shop() {
 
 function bg_con_news() {
 	$news = array(
+		array( '2026. 12. 22.', 'Fotócsere, rendelés törlése, értesítősáv', array(
+			'Termékfotó cseréje: Termékek → a termék neve → jobb oldalt „Termékkép” és „Termékgaléria” → Frissítés. Az új fotó a webshop minden oldalán megjelenik.',
+			'Rendelés törlése: a rendelések listájában a sor végén a „Törlés” gomb a lomtárba teszi. Tévedésnél az Összes rendelés → Lomtár oldalon visszaállítható.',
+			'Az inaktív termékek listája a Termékek oldal tetején látszik; az Eladható mennyiség táblában külön szűrhetők.',
+			'Szerkeszthető értesítősáv a webshop fejléce felett: Bolt adatai → Általános és értesítősáv.',
+			'Szünnapok: a Kiszállítási területek oldalon megadott napokon nincs járat és nincs személyes átvétel.',
+		) ),
 		array( '2026. 12. 21.', 'Statisztikák és ÁFA-bontás', array(
 			'Új Statisztikák menü a OneMin mintájára: Összesítő, Részletes bevétel, Eladás összesítő, Teljes bevétel, Régiók, Vásárló statisztika, Termék és Rendelés hőtérkép, Szállítási mód, ÁFA bontás. Minden tábla letölthető Excelbe.',
 			'ÁFA-kulcs termékenként és kategóriánként (Tőkehúsok 5%, a többi 27%), az Eladható mennyiség táblában is állítható.',

@@ -7,7 +7,40 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const BG_CATALOG_CACHE = 'bg_catalog_v5';
+const BG_CATALOG_CACHE = 'bg_catalog_v6';
+
+/** A termék képeinek ujjlenyomata: kiemelt kép + galéria azonosítói. */
+function bg_photo_signature( WC_Product $p ) {
+	return (int) $p->get_image_id() . ':' . implode( ',', array_map( 'intval', $p->get_gallery_image_ids() ) );
+}
+
+/**
+ * Az adminban cserélt (vagy új terméknél feltöltött) képek URL-jei.
+ *
+ * A webshop alapból a sablon optimalizált fotóit mutatja. Az import a termékhez elmenti a képek
+ * ujjlenyomatát (_bg_photo_base): amíg ez egyezik, üres tömböt adunk, és a sablon fotója marad.
+ * Ha valaki a termékszerkesztőben képet cserél, a WooCommerce képei mennek ki a webshopba.
+ */
+function bg_product_photos( WC_Product $p ) {
+	$ids = array_filter( array_merge( array( (int) $p->get_image_id() ), array_map( 'intval', $p->get_gallery_image_ids() ) ) );
+	if ( $ids && bg_photo_signature( $p ) === (string) get_post_meta( $p->get_id(), '_bg_photo_base', true ) ) {
+		return array();
+	}
+	$out = array_values( array_filter( array_map( function ( $id ) {
+		return wp_get_attachment_image_url( $id, 'large' );
+	}, array_unique( $ids ) ) ) );
+	if ( $out ) {
+		return $out;
+	}
+	// Nincs saját kép: marad a sablon fotója, ha van ilyen fájl; különben helykitöltő.
+	$img = (string) ( get_post_meta( $p->get_id(), '_bg_img', true ) ?: $p->get_slug() );
+	foreach ( array( 'foto/termek', 'termekek-feher', 'termekek' ) as $dir ) {
+		if ( file_exists( get_template_directory() . "/assets/img/{$dir}/{$img}.jpg" ) ) {
+			return array();
+		}
+	}
+	return array( wc_placeholder_img_src( 'large' ) );
+}
 
 function bg_catalog_products() {
 	$cached = get_transient( BG_CATALOG_CACHE );
@@ -68,6 +101,10 @@ function bg_catalog_products() {
 		if ( function_exists( 'bg_cw_unit_display' ) && ! empty( $item['unit'] ) && 100 === bg_cw_unit_display( $id ) ) {
 			$item['ud'] = 100; // Egységár Ft/10 dkg-ban.
 		}
+		$imgs = bg_product_photos( $p );
+		if ( $imgs ) {
+			$item['imgs'] = $imgs; // Az adminban cserélt fotó.
+		}
 		$opts = function_exists( 'bg_product_options' ) ? bg_product_options( $id ) : array();
 		if ( $opts ) {
 			$item['opts'] = $opts; // Kötelező választás.
@@ -115,7 +152,21 @@ function bg_catalog_script_body() {
 	$js .= '(B.recipes||[]).forEach(function(r){if(r.shop)r.shop=r.shop.filter(function(s){return ok[s[0]];});});})(window.BG,';
 	$js .= wp_json_encode( bg_catalog_products() ) . ',' . wp_json_encode( $adatlap ) . ');';
 	$js .= '(function(B,D){B.cutoffHour=D.cutoffHour;B.areas=D.areas;B.towns=D.towns.map(function(t){t.min=Math.min.apply(null,t.runs.map(function(r){return r.min;}));return t;});})(window.BG,' . wp_json_encode( array_merge( BG_Delivery::data(), array( 'towns' => BG_Delivery::towns() ) ) ) . ');';
+	$js .= 'window.BG.closed=' . wp_json_encode( array_values( bg_pickup_closed_days() ) ) . ';window.BG.notice=' . wp_json_encode( bg_notice_text() ) . ';';
 	return $js;
+}
+
+/** Az értesítősáv szövege (a fejléc felett), vagy '' ha ki van kapcsolva. */
+function bg_notice_text() {
+	$n = bg_notice();
+	return $n['on'] ? $n['text'] : '';
+}
+function bg_notice() {
+	$n = get_option( 'bg_notice' );
+	return is_array( $n ) ? $n + array( 'on' => false, 'text' => '' ) : array(
+		'on'   => true,
+		'text' => 'Megújult a honlapunk! Bármi kérdésed van, hívd ezt a számot: 06 70 947 0077',
+	);
 }
 
 function bg_catalog_script_url() {

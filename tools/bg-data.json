@@ -97,11 +97,12 @@
    "name": "Szűzpecsenye",
    "cat": "tokehusok",
    "occ": [],
-   "pack": "400 g",
+   "pack": "1 db (kb. 400 g)",
    "price": 3600,
    "unit": 9000,
    "img": "szuz",
-   "ingr": "Mangalica szűz"
+   "ingr": "Mangalica szűz",
+   "cw": false
   },
   {
    "id": "csontos-karaj",
@@ -359,9 +360,9 @@
    "occ": [
     "disznotoros"
    ],
-   "pack": "1 kg",
-   "price": 2650,
-   "unit": 2650,
+   "pack": "2,5 kg",
+   "price": 5000,
+   "unit": 2000,
    "img": "kocsonya-csomag",
    "ingr": "Mangalica darabolt csülök, köröm, bőr"
   },
@@ -402,8 +403,8 @@
     "disznotoros"
    ],
    "pack": "5 kg",
-   "price": 3500,
-   "unit": 700,
+   "price": 5500,
+   "unit": 1100,
    "img": "korom",
    "old": 6500,
    "ingr": "Mangalica köröm",
@@ -821,10 +822,11 @@
    "occ": [
     "reggelire"
    ],
-   "pack": "250 g",
+   "pack": "1 db (250 g)",
    "price": 1650,
-   "unit": 6500,
+   "unit": 6600,
    "img": "tepertokrem",
+   "ud": 1000,
    "ingr": "Mangalica tepertő, mustár, étkezési só, őrölt bors, vöröshagyma",
    "allergen": "mustár"
   },
@@ -839,6 +841,7 @@
    "price": 3350,
    "unit": 6700,
    "img": "fokhagymas-rilette",
+   "desc": "Fél kilós kiszerelés. A fotón a 25 dkg-os csomag látható.",
    "ingr": "Mangalica sertéshús, fokhagyma, étkezési só"
   },
   {
@@ -878,7 +881,9 @@
    "pack": "1 kg",
    "price": 3990,
    "unit": 3990,
-   "img": "veres-hurka"
+   "img": "veres-hurka",
+   "ingr": "Az összetevőkről kérdezz minket rendelés előtt: 06 70 947 0077",
+   "allergen": "Az allergénekről kérdezz minket rendelés előtt: 06 70 947 0077"
   },
   {
    "id": "sutokolbasz",
@@ -1090,7 +1095,6 @@
   }
  ],
  "hidden": [
-  "veres-hurka",
   "zsir-05kg",
   "zsir-1kg",
   "fott-fustolt-tarja"
@@ -1969,13 +1973,13 @@
     },
     {
      "day": 5,
-     "min": 5000
+     "min": 10000
     }
    ],
    "zips": [
     "1"
    ],
-   "min": 5000
+   "min": 10000
   },
   {
    "name": "Csömör",
