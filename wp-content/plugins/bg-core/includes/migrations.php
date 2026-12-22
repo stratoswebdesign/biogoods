@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const BG_MIGRATION = '0.13.2';
+const BG_MIGRATION = '0.13.3';
 
 add_action( 'init', function () {
 	if ( version_compare( (string) get_option( 'bg_migration', '0' ), BG_MIGRATION, '>=' ) || wp_installing() || ! function_exists( 'wc_get_products' ) ) {
@@ -30,7 +30,11 @@ add_action( 'init', function () {
 		bg_migrate_0130();
 		update_option( 'bg_migration', '0.13.0' );
 	}
-	bg_migrate_0132();
+	if ( version_compare( (string) get_option( 'bg_migration', '0' ), '0.13.2', '<' ) ) {
+		bg_migrate_0132();
+		update_option( 'bg_migration', '0.13.2' );
+	}
+	bg_migrate_0133();
 	update_option( 'bg_migration', BG_MIGRATION );
 	delete_option( 'bg_migration_lock' );
 	bg_catalog_flush();
@@ -152,4 +156,16 @@ function bg_migrate_0132() {
 		}
 		$p->save();
 	}
+}
+
+/** 2026-12-22: az 5 kg-os köröm csomag áthúzott ára a kilós ár ötszöröse (5 × 1600 = 8000 Ft), az akciós 5500 Ft. */
+function bg_migrate_0133() {
+	$post = get_page_by_path( 'korom-akcio', OBJECT, 'product' );
+	$p    = $post ? wc_get_product( $post->ID ) : null;
+	if ( ! $p || 6500.0 !== (float) $p->get_regular_price() ) {
+		return;
+	}
+	$p->set_regular_price( '8000' );
+	$p->update_meta_data( '_bg_unit', 1600 );
+	$p->save();
 }

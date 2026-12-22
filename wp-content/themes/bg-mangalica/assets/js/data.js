@@ -65,7 +65,7 @@ BG.occasions = [
 
   /* Akciók */
   p('zsirnakvalo-akcio', 'Zsírnakvaló AKCIÓ (5 kg)', 'tokehusok', ['akciok', 'disznotoros'], '5 kg', 9000, 1800, { img: 'zsirnakvalo', ingr: 'Bőr nélküli mangalica szalonna', tag: 'Akció' });
-  p('korom-akcio', 'Köröm csomag AKCIÓ (5 kg)', 'tokehusok', ['akciok', 'disznotoros'], '5 kg', 5500, 1100, { img: 'korom', old: 6500, ingr: 'Konyhakész mangalica köröm', tag: 'Akció' });
+  p('korom-akcio', 'Köröm csomag AKCIÓ (5 kg)', 'tokehusok', ['akciok', 'disznotoros'], '5 kg', 5500, 1100, { img: 'korom', old: 8000, ingr: 'Konyhakész mangalica köröm', tag: 'Akció' });
 
   /* Kolbászok, szalámik */
   p('fustolt-csemege-kolbasz', 'Füstölt csemege kolbász', 'kolbaszok', ['disznotoros'], '1 pár (450 g)', 4410, 9800, { ingr: 'Mangalica hús, mangalica szalonna, fűszerpaprika, étkezési só, fokhagyma, őrölt bors, őrölt kömény; bükkfán füstölve' });
