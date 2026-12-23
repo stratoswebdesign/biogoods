@@ -76,21 +76,26 @@
 	const fmt = new Intl.DateTimeFormat( 'en-CA', { timeZone: 'Europe/Budapest', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false } );
 	const bud = ( d ) => { const p = Object.fromEntries( fmt.formatToParts( d ).map( ( x ) => [ x.type, x.value ] ) ); return { ymd: p.year + '-' + p.month + '-' + p.day, h: +p.hour % 24 }; };
 	const today = bud( new Date() ).ymd;
+	// Ünnepi járatrend a régi bolt hirdetése szerint: dec. 22. és 29. Budapest, Debrecen, Nyíregyháza; dec. 23. és 30. Miskolc.
+	const HOLIDAY = {
+		'2026-12-24': () => '2026-12-22',
+		'2026-12-25': ( city ) => ( /budapest/.test( city ) ? '2026-12-22' : '2026-12-23' ),
+		'2026-12-31': () => '2026-12-29',
+		'2027-01-01': ( city ) => ( /budapest/.test( city ) ? '2026-12-29' : '2026-12-30' ),
+	};
 	function day( o ) {
-		const ds = [ ...new Set( ( ( o.city || '' ).toLowerCase().match( /(hétfő|kedd|szerda|csütörtök|péntek|szombat|vasárnap)/g ) || [] ).map( ( x ) => DOW[ x ] ) ) ];
+		const city = ( o.city || '' ).toLowerCase();
+		const ds = [ ...new Set( ( city.match( /(hétfő|kedd|szerda|csütörtök|péntek|szombat|vasárnap)/g ) || [] ).map( ( x ) => DOW[ x ] ) ) ];
 		if ( ! ds.length ) { return ''; }
 		const b = bud( new Date( o.created_at ) );
 		const b0 = new Date( b.ymd + 'T12:00:00Z' );
 		for ( let k = 1; k <= 14; k++ ) {
-			const d = new Date( b0.getTime() + k * 864e5 );
-			if ( ! ds.includes( d.getUTCDay() ) ) { continue; }
-			const prev = new Date( d.getTime() - 864e5 ).toISOString().slice( 0, 10 );
-			if ( b.ymd < prev || ( b.ymd === prev && b.h < 12 ) ) {
-				const ymd = d.toISOString().slice( 0, 10 );
-				// Ünnepi járatrend: a csütörtöki útvonal 2026. dec. 31. helyett dec. 29-én megy (rendelés dec. 28. délig).
-				if ( '2026-12-31' !== ymd ) { return ymd; }
-				if ( b.ymd < '2026-12-28' || ( '2026-12-28' === b.ymd && b.h < 12 ) ) { return '2026-12-29'; }
-			}
+			const w = new Date( b0.getTime() + k * 864e5 );
+			if ( ! ds.includes( w.getUTCDay() ) ) { continue; }
+			const wy = w.toISOString().slice( 0, 10 );
+			const ymd = HOLIDAY[ wy ] ? HOLIDAY[ wy ]( city ) : wy;
+			const prev = new Date( new Date( ymd + 'T12:00:00Z' ).getTime() - 864e5 ).toISOString().slice( 0, 10 );
+			if ( b.ymd < prev || ( b.ymd === prev && b.h < 12 ) ) { return ymd; }
 		}
 		return '';
 	}
