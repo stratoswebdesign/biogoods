@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Bio-Goods Mangalica – webshop mag
  * Description: Kiszállítási települések és járatnapok, személyes átvétel Gesztelyen, Bio-Goods Admin (a OneMin admin felépítése szerint: csoportosított oldalsáv, friss és összes rendelés, eladható mennyiség, 10 statisztikai nézet ÁFA-bontással, ÁFA-kulcsok termékenként, vásárlók, export), munkatársi szerepkör, járatlista, komissió, rendelési határidő és minimum, kivitel (szeletelve/egészben), karácsonyi kuponszabályok, biztonsági beállítások, jogi oldalak, online elállási funkció és SimplePay bankkártyás fizetés (kétlépcsős fizetéssel a súly szerint számolt termékekhez).
- * Version: 0.14.0
+ * Version: 0.14.1
  * Author: Stratos Webdesign
  * Requires Plugins: woocommerce
  * Text Domain: bg-core
@@ -10,7 +10,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BG_CORE_VERSION', '0.14.0' );
+define( 'BG_CORE_VERSION', '0.14.1' );
 define( 'BG_CORE_DIR', __DIR__ );
 define( 'BG_CORE_URL', plugin_dir_url( __FILE__ ) );
 
