@@ -287,7 +287,8 @@
         '<span>Rendelj ' + esc(fmtCut(info.next.cutoff)) + '-ig</span>' +
         '<span>Minimum rendelés: ' + ft(info.next.min) + ' · szállítási díj nincs</span>';
     }
-    return '<span>Kiszállítás minden héten: kedd · szerda · csütörtök · péntek</span><span>Rendelés a kiszállítást megelőző napon délig</span><span>Szállítási díj nincs, településenként rendelési minimum</span>';
+    return '<span>Saját hűtött kiszállítás keddtől péntekig</span><span>Rendelj előző nap délig</span><span>Díjmentes kiszállítás a településedre érvényes rendelési minimum elérése esetén</span>' +
+      '<a href="' + url('szallitas.html') + '">Szállítási információk</a>';
   }
   // Szerkeszthető értesítősáv a fejléc felett (admin: Bolt adatai → Értesítősáv); a telefonszám hívható
   function noticeHTML() {
@@ -324,7 +325,7 @@
       '<div class="about"><img src="' + url('assets/img/site/logo.png') + '" alt="Bio-Goods Mangalica" style="width:110px;height:auto"><p>Mangalicát tenyésztünk, Gesztelyen dolgozzuk fel, és mi visszük házhoz.</p></div>' +
       '<nav aria-label="Termékek"><p class="h">Termékek</p>' + BG.categories.map((c) => '<a href="' + url('termekek.html?kategoria=' + c.id) + '">' + esc(c.name) + '</a>').join('') + '</nav>' +
       '<nav aria-label="Vásárlás"><p class="h">Vásárlás</p><a href="' + url('szallitas.html') + '">Szállítási területek</a><a href="' + url('fizetes.html') + '">Fizetési módok</a><a href="' + url('gyik.html') + '">Gyakori kérdések</a><a href="' + url('cegeknek.html') + '">Cégeknek</a><a href="' + url('ceges-ajandek.html') + '">Céges ajándék</a><a href="' + url('aszf.html') + '">ÁSZF</a><a href="' + url('adatkezeles.html') + '">Adatkezelési tájékoztató</a><a href="' + url('sutik.html') + '">Süti-tájékoztató</a><a href="#" data-cookie-settings>Sütibeállítások</a><a href="' + url('elallas.html') + '">Elállás a szerződéstől</a></nav>' +
-      '<nav aria-label="Bio-Goods"><p class="h">Bio-Goods</p><a href="' + url('a-gazdasag.html') + '">A gazdaság</a><a href="' + url('dijaink.html') + '">Díjaink</a><a href="' + url('receptek.html') + '">Receptek</a><a href="' + url('kapcsolat.html') + '">Kapcsolat</a></nav>' +
+      '<nav aria-label="Bio-Goods"><p class="h">Bio-Goods</p><a href="' + url('a-gazdasag.html') + '">A mangalica útja</a><a href="' + url('dijaink.html') + '">Díjaink</a><a href="' + url('receptek.html') + '">Receptek</a><a href="' + url('kapcsolat.html') + '">Kapcsolat</a></nav>' +
       '<div><p class="h">Kapcsolat</p><span>3715 Gesztely, Aradi u. 22.</span><a href="tel:+36709470077">06 70 947 0077</a><a href="mailto:mangalica@bio-goods.hu">mangalica@bio-goods.hu</a>' +
       '<div class="social"><a href="https://www.facebook.com/biogoodsmangalica/" aria-label="Facebook" rel="noopener" target="_blank">' + ICON.fb + '</a><a href="https://www.instagram.com/mangalicatermekek/" aria-label="Instagram" rel="noopener" target="_blank">' + ICON.ig + '</a></div></div>' +
       '</div><div class="wrap sp-logo"><a href="https://simplepay.hu/vasarlo-aszf/" target="_blank" rel="noopener" title="SimplePay vásárlói tájékoztató"><img src="' + url('assets/img/simplepay-kartyalogok.png') + '" width="360" height="48" alt="SimplePay online fizetés – Mastercard, Maestro, Visa" loading="lazy"></a></div>' +
@@ -718,6 +719,7 @@
   });
   document.addEventListener('submit', (e) => {
     const f = e.target;
+    if (f.matches('[data-contact-form]')) { e.preventDefault(); sendContact(f); return; }
     if (f.matches('[data-demo-form]')) {
       e.preventDefault();
       if (!f.checkValidity()) { f.reportValidity(); return; }
@@ -727,6 +729,31 @@
   });
   document.addEventListener('bg:cart', () => { updateChrome(); if (pageRerender) pageRerender(); });
   document.addEventListener('bg:town', () => { updateChrome(); $$('[data-town-check]').forEach((el) => el.removeAttribute('data-bound')); bindTownChecks(document); if (pageRerender) pageRerender(); });
+
+  // Kapcsolat és céges ajánlatkérés: a szerver e-mailben továbbítja (bg-core/includes/contact.php).
+  // Sikert csak akkor írunk ki, ha a levél tényleg elment.
+  function sendContact(f) {
+    if (!f.checkValidity()) { f.reportValidity(); return; }
+    const cfg = window.BG_WP_CFG;
+    const out = $('[data-form-msg]', f);
+    const btn = $('button[type="submit"]', f);
+    const say = (t, ok) => { out.textContent = t; out.classList.toggle('ok', ok); out.classList.toggle('err', !ok); };
+    const FAIL = 'Most nem sikerült elküldeni. Hívj minket a 06 70 947 0077-es számon, vagy írj a mangalica@bio-goods.hu címre.';
+    if (!cfg || !cfg.ajax) { say('A demóban az űrlap nem küld e-mailt.', false); return; }
+    const body = new FormData(f);
+    body.append('action', 'bg_contact');
+    body.append('form', f.getAttribute('data-contact-form'));
+    btn.disabled = true;
+    say('Küldés…', true);
+    fetch(cfg.ajax, { method: 'POST', body: body, credentials: 'same-origin' })
+      .then((r) => r.json())
+      .then((j) => {
+        const m = j && j.data && j.data.message;
+        if (j && j.success) { f.reset(); say(m || 'Köszönjük, megkaptuk az üzenetedet.', true); } else say(m || FAIL, false);
+      })
+      .catch(() => say(FAIL, false))
+      .finally(() => { btn.disabled = false; });
+  }
 
   let pageRerender = null;
 
@@ -1106,7 +1133,7 @@
           '<button type="button" class="btn btn-gold" style="flex:1 1 220px;min-height:56px" data-add="' + p.id + '" data-qty-from="#pq"' + (OPTS ? ' data-opt-from="#pdp-opt"' : '') + ' data-open-after id="pdp-add">Kosárba · ' + ft(p.price) + '</button></div>') +
       upsellBox(p) +
       '<div id="pdp-delivery"></div>' +
-      '<ul class="bullets"><li>Saját tenyészet</li><li>MOE eredetigazolás</li><li>GMO-mentes takarmány</li><li>SZÉP-kártyával is fizethető</li></ul></div></div>';
+      '<ul class="bullets"><li>Saját tenyészet</li><li>MOE eredetigazolás</li><li>GMO-mentes takarmány</li><li>Saját hűtött kiszállítás</li></ul></div></div>';
 
     if ($('#pq')) $('#pq').addEventListener('change', () => { const q = Math.max(1, parseInt($('#pq').value, 10) || 1); $('#pq').value = q; $('#pdp-add').textContent = 'Kosárba · ' + ft(p.price * q); });
     if ($('#pw')) $('#pw').addEventListener('change', () => { const g = gClamp(p, parseFloat(String($('#pw').value).replace(',', '.')) * 10); $('#pw').value = String(g / 10).replace('.', ','); $('#pdp-add').textContent = 'Kosárba · ' + ft(wPrice(p, g)) + ' (' + gLabel(g) + ')'; });
@@ -1133,7 +1160,7 @@
       (p.cat === 'ajandek' ? '' : '<dt>Allergének</dt><dd>' + esc(A ? (A.allerg || 'Nincs megjelölt allergén') : (p.allergen || '[megerősítendő]')) + '</dd>') +
       '<dt>Származás</dt><dd>Saját tenyészet, gesztelyi feldolgozás, MOE eredetigazolás</dd></dl></div>' +
       '<div role="tabpanel" id="tp2" aria-labelledby="tb2" hidden><dl class="spec">' + storageHTML(p, A) + '</dl></div>' +
-      '<div role="tabpanel" id="tp3" aria-labelledby="tb3" hidden><dl class="spec"><dt>Szállítás</dt><dd>Saját járattal, a településed járatnapján. Rendelés a járat előtti napon 12:00-ig. <a href="' + url('szallitas.html') + '">Szállítási területek</a></dd><dt>Fizetés</dt><dd>Bankkártya (SimplePay), OTP, K&amp;H és MKB SZÉP-kártya, készpénz a sofőrnél. <a href="' + url('fizetes.html') + '">Részletek</a></dd></dl></div></div>' +
+      '<div role="tabpanel" id="tp3" aria-labelledby="tb3" hidden><dl class="spec"><dt>Szállítás</dt><dd>Saját járattal, a településed járatnapján. Rendelés a járat előtti napon 12:00-ig. <a href="' + url('szallitas.html') + '">Szállítási területek</a></dd><dt>Fizetés</dt><dd>Online bankkártya (SimplePay), készpénz a sofőrnél, személyes átvételnél fizetés helyben. <a href="' + url('fizetes.html') + '">Részletek</a></dd></dl></div></div>' +
       (recipe ? '<a class="card-dark" href="' + url('recept.html?id=' + recipe.id) + '" style="padding:0;overflow:hidden;text-decoration:none;color:var(--cream)"><img src="' + img(recipe.img) + '" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover"><div style="padding:20px 22px 24px;display:flex;flex-direction:column;gap:6px"><span class="kicker light" style="margin:0">Recept ehhez a termékhez</span><span class="display" style="font-size:26px;font-weight:500">' + esc(recipe.title) + '</span><span style="color:var(--on-dark)">Elolvasom →</span></div></a>' : '<div></div>') +
       '</div>';
     $('#pdp-details').addEventListener('click', (e) => {

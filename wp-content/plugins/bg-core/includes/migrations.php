@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const BG_MIGRATION = '0.14.0';
+const BG_MIGRATION = '0.15.0';
 
 add_action( 'init', function () {
 	if ( version_compare( (string) get_option( 'bg_migration', '0' ), BG_MIGRATION, '>=' ) || wp_installing() || ! function_exists( 'wc_get_products' ) ) {
@@ -42,7 +42,11 @@ add_action( 'init', function () {
 		bg_migrate_0135();
 		update_option( 'bg_migration', '0.13.5' );
 	}
-	bg_migrate_0140();
+	if ( version_compare( (string) get_option( 'bg_migration', '0' ), '0.14.0', '<' ) ) {
+		bg_migrate_0140();
+		update_option( 'bg_migration', '0.14.0' );
+	}
+	bg_migrate_0150();
 	update_option( 'bg_migration', BG_MIGRATION );
 	delete_option( 'bg_migration_lock' );
 	bg_catalog_flush();
@@ -310,5 +314,65 @@ function bg_migrate_0140() {
 		}
 		$inst->refresh_images( $p, $data['photos'] );
 		update_post_meta( $p->get_id(), '_bg_photo_rev', '2026-12-23' );
+	}
+}
+
+/**
+ * 2026-12-23, élesítés előtti ellenőrzés: magyar időzóna, a mangalica útja oldalcím (dr. Kovács Petra, 12-21),
+ * és a régi webshopban (www.bgmangalica.hu) ma is szereplő termékadatok. Csak a még üres vagy régi értéket írjuk át.
+ */
+function bg_migrate_0150() {
+	$get = function ( $slug ) {
+		$post = get_page_by_path( $slug, OBJECT, 'product' );
+		return $post ? wc_get_product( $post->ID ) : null;
+	};
+
+	// 1. Időzóna: eddig UTC volt, a rendelések ideje és a napi statisztika egy órát csúszott.
+	if ( '' === (string) get_option( 'timezone_string' ) && 0.0 === (float) get_option( 'gmt_offset' ) ) {
+		update_option( 'timezone_string', 'Europe/Budapest' );
+	}
+
+	// 2. Oldalcím.
+	$page = get_page_by_path( 'a-gazdasag' );
+	if ( $page && 'A gazdaság' === $page->post_title ) {
+		wp_update_post( array( 'ID' => $page->ID, 'post_title' => 'A mangalica útja' ) );
+	}
+
+	// 3. Véres hurka: megvannak az összetevők.
+	$p = $get( 'veres-hurka' );
+	if ( $p && 0 === strpos( (string) $p->get_meta( '_bg_ingr' ), 'Az összetevőkről kérdezz minket' ) ) {
+		$p->update_meta_data( '_bg_ingr', 'Főtt belsőség, sertésvér, rizs, vöröshagyma, étkezési só, morzsolt majoranna, őrölt bors, fűszerpaprika, őrölt kömény, őrölt szegfűbors' );
+		$p->save();
+	}
+
+	// 4. Vázlatok adatai. A közzétételhez még tárolási adat, illetve fotó kell az ügyféltől.
+	$p = $get( 'chilis-tepertokrem' );
+	if ( $p && '' === (string) $p->get_regular_price() && '' === (string) $p->get_meta( '_bg_ingr' ) ) {
+		$p->set_regular_price( '3250' );
+		$p->update_meta_data( '_bg_pack', '1 db (500 g)' );
+		$p->update_meta_data( '_bg_unit', 6500 );
+		$p->update_meta_data( '_bg_unit_disp', '1000' );
+		$p->update_meta_data( '_bg_ingr', 'Mangalica tepertő, mangalica zsír, vöröshagyma, mustár, fűszerpaprika, chili pehely, étkezési só, fokhagyma, őrölt bors' );
+		$p->update_meta_data( '_bg_allergen', 'mustár' );
+		$p->set_short_description( '1 db (500 g) · 6 500 Ft/kg' );
+		$p->save();
+	}
+	$p = $get( 'fekete-ajandekdoboz' );
+	if ( $p && '' === (string) $p->get_regular_price() ) {
+		$p->set_regular_price( '15000' );
+		$p->save();
+	}
+
+	// 5. Két termék, amely december 15. óta látszana, de az import előbb futott. Egyszer: ha az iroda leveszi, úgy marad.
+	foreach ( array( 'nyelves-felvagott', 'bosegtal' ) as $slug ) {
+		if ( get_option( 'bg_m0150_' . $slug ) ) {
+			continue;
+		}
+		$p = $get( $slug );
+		if ( $p && 'draft' === $p->get_status() && (float) $p->get_regular_price() > 0 ) {
+			$p->set_status( 'publish' );
+			$p->save();
+		}
+		update_option( 'bg_m0150_' . $slug, 1, false );
 	}
 }

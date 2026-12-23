@@ -112,7 +112,7 @@ BG.occasions = [
   /* Hagyományos */
   p('hurka', 'Hurka', 'hagyomanyos', ['disznotoros'], '1 kg', 3990, 3990, { ingr: 'Főtt máj, fej, belsőség, rizs, vöröshagyma, étkezési só, majoránna, őrölt bors, fűszerpaprika, kömény' });
   // 2026-12-11: új termék (Szűcs Csaba levele, Petra továbbította): 3 990 Ft/kg, a régi webshopon már rendelhető. 2026-12-22: Artúr kérésére látszik; az összetevők, allergének és a tárolás még hiányzik (Petrától kell).
-  p('veres-hurka', 'Véres hurka', 'hagyomanyos', ['disznotoros'], '1 kg', 3990, 3990, { ingr: 'Az összetevőkről kérdezz minket rendelés előtt: 06 70 947 0077', allergen: 'Az allergénekről kérdezz minket rendelés előtt: 06 70 947 0077' });
+  p('veres-hurka', 'Véres hurka', 'hagyomanyos', ['disznotoros'], '1 kg', 3990, 3990, { ingr: 'Főtt belsőség, sertésvér, rizs, vöröshagyma, étkezési só, morzsolt majoranna, őrölt bors, fűszerpaprika, őrölt kömény, őrölt szegfűbors', allergen: 'Az allergénekről kérdezz minket rendelés előtt: 06 70 947 0077' });
   p('sutokolbasz', 'Sütőkolbász', 'hagyomanyos', ['disznotoros'], '1 kg', 4800, 4800, { ingr: 'Mangalica hús, mangalica szalonna, fűszerpaprika, nitrites só, fokhagyma, bors, kömény', allergen: 'nitrit' });
   p('teperto', 'Tepertő', 'hagyomanyos', ['disznotoros'], '100 g', 870, 8700, { ingr: 'Mangalica szalonna, étkezési só' });
   p('zsir-05kg', 'Mangalicazsír, 0,5 kg', 'hagyomanyos', ['disznotoros'], '500 g', 1300, 2600, { ingr: 'Mangalica zsírszalonna, étkezési só' });

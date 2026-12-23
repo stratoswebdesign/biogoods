@@ -88,7 +88,7 @@ class BG_Installer {
 			'fizetes'        => array( 'Fizetés', 'fizetes', '' ),
 			'gyik'           => array( 'Gyakori kérdések', 'gyik', '' ),
 			'kapcsolat'      => array( 'Kapcsolat', 'kapcsolat', '' ),
-			'a-gazdasag'     => array( 'A gazdaság', 'a-gazdasag', '' ),
+			'a-gazdasag'     => array( 'A mangalica útja', 'a-gazdasag', '' ),
 			'dijaink'        => array( 'Díjaink', 'dijaink', '' ),
 			'receptek'       => array( 'Receptek', 'receptek', '' ),
 			'recept'         => array( 'Recept', 'recept', '' ),

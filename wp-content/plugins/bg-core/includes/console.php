@@ -1244,6 +1244,12 @@ function bg_con_shop() {
 
 function bg_con_news() {
 	$news = array(
+		array( '2026. 12. 23.', 'Élesítés előtti javítások', array(
+			'A Kapcsolat és a Cégeknek oldal űrlapja e-mailt küld. A levelet az „Új rendelés” értesítés címzettjei kapják, és a válasz gombbal rögtön az érdeklődőnek írsz.',
+			'Megújult „A mangalica útja” oldal és felső szállítási sáv.',
+			'A rendelések ideje és a napi statisztika magyar idő szerint számol.',
+			'Megjelent a Nyelves felvágott és a Bőségtál. A Véres hurkánál olvashatók az összetevők.',
+		) ),
 		array( '2026. 12. 22.', 'Fotócsere, rendelés törlése, értesítősáv', array(
 			'Termékfotó cseréje: Termékek → a termék neve → jobb oldalt „Termékkép” és „Termékgaléria” → Frissítés. Az új fotó a webshop minden oldalán megjelenik.',
 			'Rendelés törlése: a rendelések listájában a sor végén a „Törlés” gomb a lomtárba teszi. Tévedésnél az Összes rendelés → Lomtár oldalon visszaállítható.',

@@ -113,8 +113,9 @@ fieldset { min-width: 0; }
 .notice-bar { background: var(--ink); color: var(--cream); font-size: 15px; font-weight: 600; line-height: 1.4; }
 .notice-bar .wrap { padding-top: 9px; padding-bottom: 9px; text-align: center; }
 .notice-bar a { color: var(--gold); white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
-.topbar { background: var(--gold); color: var(--ink); font-size: 14px; font-weight: 600; }
-.topbar .wrap { padding-top: 9px; padding-bottom: 9px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 28px; text-align: center; }
+.topbar { background: #CDAA55; color: var(--ink); font-size: 13px; font-weight: 600; }
+.topbar a { color: inherit; font-weight: 800; text-underline-offset: 3px; }
+.topbar .wrap { padding-top: 6px; padding-bottom: 6px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 28px; text-align: center; }
 .topbar strong { font-weight: 800; }
 .site-header { background: var(--ink); color: var(--cream); border-bottom: 1px solid #2E2B27; position: sticky; top: 0; z-index: 40; }
 .site-header .wrap { display: flex; align-items: center; gap: 12px 36px; min-height: 84px; }
@@ -373,7 +374,7 @@ fieldset { min-width: 0; }
 .bg-withdraw form { display: flex; flex-direction: column; gap: 14px; max-width: 560px; margin-top: 18px; }
 .bg-withdraw label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
 .bg-withdraw input, .bg-withdraw textarea { font: inherit; padding: 10px 12px; border: 1px solid #c9c1b2; border-radius: 10px; }
-.bg-withdraw .hp { position: absolute; left: -9999px; }
+.hp { position: absolute; left: -9999px; }
 .bg-withdraw .receipt { background: #fff; border: 2px solid var(--gold); border-radius: 14px; padding: 18px 20px; }
 .bg-withdraw .err { color: var(--error, #B30024); font-weight: 600; }
 
@@ -739,6 +740,8 @@ img[src*="termekek-feher"] { object-fit: contain !important; background: #fff; }
   .hs-grid { min-height: var(--hero-h); }
   .hero-media { min-height: var(--hero-h) !important; }
   .dark-head .wrap { min-height: var(--hero-h); justify-content: flex-end; }
+  .dark-head--story .wrap { min-height: min(var(--hero-h), 600px); padding-top: 64px; padding-bottom: 56px; }
+  .dark-head--story h1 { font-size: clamp(40px, 4.6vw, 64px); }
   .cat-hero-detail { width: clamp(220px, 17vw, 280px); }
 }
 
