@@ -77,11 +77,13 @@
 	const bud = ( d ) => { const p = Object.fromEntries( fmt.formatToParts( d ).map( ( x ) => [ x.type, x.value ] ) ); return { ymd: p.year + '-' + p.month + '-' + p.day, h: +p.hour % 24 }; };
 	const today = bud( new Date() ).ymd;
 	// Ünnepi járatrend a régi bolt hirdetése szerint: dec. 22. és 29. Budapest, Debrecen, Nyíregyháza; dec. 23. és 30. Miskolc.
+	// A pénteki Pest környéki települések a budapesti, a többi pénteki a miskolci járattal megy.
+	const PEST = /budapest|csömör|gyál|gödöllő|halásztelek|kistarcsa|mogyoród|nagytarcsa|szentjakab|szigetszentmiklós|vecsés|veresegyház|érd/;
 	const HOLIDAY = {
 		'2026-12-24': () => '2026-12-22',
-		'2026-12-25': ( city ) => ( /budapest/.test( city ) ? '2026-12-22' : '2026-12-23' ),
+		'2026-12-25': ( city ) => ( PEST.test( city ) ? '2026-12-22' : '2026-12-23' ),
 		'2026-12-31': () => '2026-12-29',
-		'2027-01-01': ( city ) => ( /budapest/.test( city ) ? '2026-12-29' : '2026-12-30' ),
+		'2027-01-01': ( city ) => ( PEST.test( city ) ? '2026-12-29' : '2026-12-30' ),
 	};
 	function day( o ) {
 		const city = ( o.city || '' ).toLowerCase();
