@@ -38,7 +38,8 @@
   const MONTHS = ['jan.', 'febr.', 'márc.', 'ápr.', 'máj.', 'jún.', 'júl.', 'aug.', 'szept.', 'okt.', 'nov.', 'dec.'];
   const fmtDate = (d) => DAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate() + '.';
   const parseYmd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-  const fmtCut = (d) => DAYS[d.getDay()] + ' ' + String(d.getHours()).padStart(2, '0') + ':00';
+  // dátummal együtt, mert szünnapok körül a járat (és a határidő) egy héttel későbbre is eshet
+  const fmtCut = (d) => fmtDate(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':00';
   const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
   const ICON = {
@@ -60,6 +61,8 @@
   /* ================= adatok ================= */
   const P = {};
   BG.products.forEach((p) => { P[p.id] = p; });
+  // receptek bevásárlólistája: csak a boltban most elérhető termékek (pl. a még nem élesített csomag kimarad)
+  BG.recipes.forEach((r) => { r.shop = (r.shop || []).filter(([id]) => P[id]); });
   const CAT = {};
   BG.categories.forEach((c) => { CAT[c.id] = c; });
   const OCC = {};
@@ -580,10 +583,11 @@
       const draw = () => {
         items = findTowns(input.value).slice(0, 8);
         if (!input.value.trim() || !items.length) { list.hidden = true; return; }
-        list.innerHTML = items.map((t, ix) => '<li><button type="button" role="option" data-ix="' + ix + '" class="' + (ix === active ? 'is-active' : '') + '"><span>' + esc(t.name) + '</span><small>' + esc(runsText(t)) + ' · min. ' + ft(t.min) + '</small></button></li>').join('');
+        list.innerHTML = items.map((t, ix) => '<li><button type="button" role="option" data-ix="' + ix + '" class="' + (ix === active ? 'is-active' : '') + '"><span>' + esc(t.name) + '</span><small>' + esc(runsText(t)) + '</small></button></li>').join('');
         list.hidden = false;
       };
-      input.addEventListener('input', () => { active = -1; draw(); });
+      // gépelés közben az előző település eredménye eltűnik, hogy ne keveredjen a listában látható településsel
+      input.addEventListener('input', () => { active = -1; res.style.display = 'none'; draw(); });
       input.addEventListener('keydown', (e) => {
         if (list.hidden) return;
         if (e.key === 'ArrowDown') { active = Math.min(items.length - 1, active + 1); draw(); e.preventDefault(); }
@@ -1474,7 +1478,7 @@
     $('#recipe-root').innerHTML =
       '<header style="max-width:1100px;margin:0 auto;padding:48px 0 28px;display:flex;flex-direction:column;gap:14px"><nav class="crumbs" aria-label="Morzsamenü"><a href="' + url('receptek.html') + '">Receptek</a><span aria-hidden="true">/</span><span aria-current="page">' + esc(r.meta) + '</span></nav>' +
       '<h1>' + esc(r.title) + '</h1><div class="row muted" style="gap:10px 28px;font-size:15px"><span><strong style="color:var(--ink)">' + esc(r.serves) + '</strong></span><span>Előkészítés: <strong style="color:var(--ink)">' + esc(r.prep) + '</strong></span>' + (r.wait !== '–' ? '<span>Várakozás: <strong style="color:var(--ink)">' + esc(r.wait) + '</strong></span>' : '') + (r.cook !== '–' ? '<span>Sütés/főzés: <strong style="color:var(--ink)">' + esc(r.cook) + '</strong></span>' : '') + '</div></header>' +
-      '<img src="' + img(r.img) + '" alt="" style="max-width:1100px;width:100%;margin:0 auto;aspect-ratio:21/9;object-fit:cover;border-radius:22px">' +
+      '<img src="' + img(r.img) + '" alt="" style="max-width:1100px;width:100%;margin:0 auto;aspect-ratio:' + (r.ratio || '21/9') + ';object-fit:cover;border-radius:22px">' +
       '<div style="max-width:1100px;margin:0 auto;padding:48px 0 64px;display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start">' +
       '<aside style="flex:1 1 300px;max-width:360px;display:flex;flex-direction:column;gap:18px"><div class="card"><h2 style="font-size:26px;margin-bottom:12px">Hozzávalók</h2><ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px">' +
       r.ingredients.map((x, ix) => '<li><label class="check"><input type="checkbox" id="ing' + ix + '"><span>' + esc(x) + '</span></label></li>').join('') + '</ul></div>' +

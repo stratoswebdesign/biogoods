@@ -186,7 +186,7 @@ BG.videos = {
     'tomlos-kenomajas': ['david-chef-kenomajas', 'Dávid chef kenőmájas szendvicse']
   },
   recipes: {
-    'sonkas-zsemle': ['david-chef-uzsonna', 'Dávid chef: uzsonna mangalicából'],
+    'sonkas-zsemle': ['david-chef-uzsonna', 'Dávid chef: parizeres szendvics'],
     'mangalicaragu': ['lazar-chef-ragu', 'Lázár chef: mangalicaragu kamadóban, bográcsban']
   }
 };
@@ -324,11 +324,12 @@ BG.recipes = [
     shop: [['zsirnakvalo', 1]],
     steps: ['Vágd a szalonnát 2 × 2 cm-es kockákra.', 'Széles, vastag aljú lábasba tedd a vízzel, és lassú tűzön, gyakran kevergetve olvaszd ki.', 'Amikor a kockák aranysárgák, süsd tovább, amíg a tepertő ropogós nem lesz.', 'Szűrd le a zsírt tiszta üvegekbe, a tepertőt sózd meg.'],
     tip: '' },
-  { id: 'sonkas-zsemle', title: 'Sonkás zsemle, ahogy nálunk készül', meta: 'Dávid chef · videó', img: 'uzsonnasonka', video: true, serves: '4 db', prep: '10 perc', wait: '–', cook: '–',
-    lead: 'Dávid chef videója lent, a hozzávalók mellett. [A recept szövege a videóból készül.]',
-    ingredients: ['4 friss zsemle', '20 dkg mangalica füstölt sonka', 'tepertőkrém', '[további hozzávalók a videóból]'],
-    shop: [['fustolt-sonka', 1], ['tepertokrem', 1]],
-    steps: ['[Lépések a videó alapján.]'], tip: '' },
+  // A videó feliratai alapján (2026-12-23). Az azonosító a régi maradt, hogy a meglévő linkek ne törjenek el.
+  { id: 'sonkas-zsemle', title: 'Parizeres szendvics készítése', meta: 'Dávid chef · videó', img: 'parizsi', ratio: '16/9', video: true, serves: '1 szendvics', prep: 'pár perc', wait: '–', cook: '–',
+    lead: 'Vajas, parizeres szendvics friss zöldségekkel, uzsonnára vagy az iskolatáskába. A videóban Dávid chef készíti el.',
+    ingredients: ['fél ciabatta', 'mangalica párizsi, szeletelve', 'vaj', 'pár szelet paradicsom', 'pár vékony szelet kígyóuborka', 'jégsaláta', 'egy csipet tengeri só'],
+    shop: [['parizsi', 1], ['reggelizo-csomag', 1]],
+    steps: ['Vágd ketté a ciabattát, az egyik feléből lesz a szendvics. Ezt nyisd szét.', 'Kend meg vékonyan vajjal. Ha a gyerek jobban szereti, mehet rá több is.', 'Halmozd rá a párizsiszeleteket.', 'Tegyél rá pár szelet paradicsomot, jégsalátát és vékonyra vágott uborkát.', 'Sózd meg egy csipet tengeri sóval, és hajtsd össze.'], tip: '' },
   { id: 'mangalicaragu', title: 'Mangalicaragu kamadóban, bográcsban', meta: 'Lázár chef · videó', img: 'lapocka', video: true, serves: '6 főre', prep: '20 perc', wait: '–', cook: 'kb. 2 óra',
     lead: 'Lázár chef ünnepi fogása: kamadóba helyezett bográcsban, hickory füstölőfával ízesítve. A titok, hogy a kipirított szalonnára nem a hagyma, hanem a hús kerül – a hagyma csak a végén, így lesz krémes a szaft.',
     ingredients: ['mangalica lapocka, felcsíkozva, majd felkockázva', 'füstölt mangalica szalonna (bőrével együtt)', 'vöröshagyma', 'paradicsom', 'piros és zöld paprika', 'fokhagyma', '1 darab zeller', 'fűszerpaprika', 'őrölt kömény', 'frissen őrölt bors', '1 üveg vörösbor', 'nagy szemű tengeri só', 'hickory füstölőfa-chips'],

@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const BG_MIGRATION = '0.13.3';
+const BG_MIGRATION = '0.13.5';
 
 add_action( 'init', function () {
 	if ( version_compare( (string) get_option( 'bg_migration', '0' ), BG_MIGRATION, '>=' ) || wp_installing() || ! function_exists( 'wc_get_products' ) ) {
@@ -34,7 +34,11 @@ add_action( 'init', function () {
 		bg_migrate_0132();
 		update_option( 'bg_migration', '0.13.2' );
 	}
-	bg_migrate_0133();
+	if ( version_compare( (string) get_option( 'bg_migration', '0' ), '0.13.3', '<' ) ) {
+		bg_migrate_0133();
+		update_option( 'bg_migration', '0.13.3' );
+	}
+	bg_migrate_0135();
 	update_option( 'bg_migration', BG_MIGRATION );
 	delete_option( 'bg_migration_lock' );
 	bg_catalog_flush();
@@ -167,5 +171,28 @@ function bg_migrate_0133() {
 	}
 	$p->set_regular_price( '8000' );
 	$p->update_meta_data( '_bg_unit', 1600 );
+	$p->save();
+}
+
+/**
+ * 2026-12-23: Reggeliző csomag, a parizeres szendvics receptjéhez. Vázlat, amíg az ügyfél el nem küldi
+ * a tartalmát, az árát és a fotóját; közzététel után magától megjelenik a recept ajánlatában is.
+ */
+function bg_migrate_0135() {
+	if ( get_page_by_path( 'reggelizo-csomag', OBJECT, 'product' ) ) {
+		return;
+	}
+	$cat = get_term_by( 'slug', 'felvagottak', 'product_cat' );
+	$p   = new WC_Product_Simple();
+	$p->set_name( 'Reggeliző csomag' );
+	$p->set_slug( 'reggelizo-csomag' );
+	$p->set_status( 'draft' );
+	$p->set_tax_status( 'taxable' );
+	if ( $cat ) {
+		$p->set_category_ids( array( $cat->term_id ) );
+	}
+	$p->update_meta_data( '_bg_occ', array( 'reggelire' ) );
+	$p->update_meta_data( '_bg_pack', '1 csomag' );
+	$p->update_meta_data( '_bg_cw', 'no' );
 	$p->save();
 }
