@@ -1248,6 +1248,8 @@ function bg_con_news() {
 			'A Kapcsolat és a Cégeknek oldal űrlapja e-mailt küld. A levelet az „Új rendelés” értesítés címzettjei kapják, és a válasz gombbal rögtön az érdeklődőnek írsz.',
 			'Megújult „A mangalica útja” oldal és felső szállítási sáv.',
 			'A rendelések ideje és a napi statisztika magyar idő szerint számol.',
+			'Ünnepi járatok: a csütörtöki útvonal december 31. helyett december 29-én, kedden megy. A Kiszállítási területek oldalon külön megadhatók a járat nélküli napok.',
+			'Számlázz.hu: a számla tételei a termékek ÁFA-kulcsával készülnek. A régi 1Min rendelésekről nem készül számla.',
 			'Megjelent a Nyelves felvágott és a Bőségtál. A Véres hurkánál olvashatók az összetevők.',
 		) ),
 		array( '2026. 12. 22.', 'Fotócsere, rendelés törlése, értesítősáv', array(

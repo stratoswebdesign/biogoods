@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const BG_MIGRATION = '0.15.0';
+const BG_MIGRATION = '0.15.1';
 
 add_action( 'init', function () {
 	if ( version_compare( (string) get_option( 'bg_migration', '0' ), BG_MIGRATION, '>=' ) || wp_installing() || ! function_exists( 'wc_get_products' ) ) {
@@ -46,7 +46,11 @@ add_action( 'init', function () {
 		bg_migrate_0140();
 		update_option( 'bg_migration', '0.14.0' );
 	}
-	bg_migrate_0150();
+	if ( version_compare( (string) get_option( 'bg_migration', '0' ), '0.15.0', '<' ) ) {
+		bg_migrate_0150();
+		update_option( 'bg_migration', '0.15.0' );
+	}
+	bg_migrate_0151();
 	update_option( 'bg_migration', BG_MIGRATION );
 	delete_option( 'bg_migration_lock' );
 	bg_catalog_flush();
@@ -374,5 +378,52 @@ function bg_migrate_0150() {
 			$p->save();
 		}
 		update_option( 'bg_m0150_' . $slug, 1, false );
+	}
+}
+
+/**
+ * 2026-12-23, ünnepi járatok a régi bolt hirdetése szerint: a csütörtöki útvonal (Debrecen, Nyíregyháza és
+ * környéke) december 31. helyett december 29-én, kedden megy. A személyes átvétel december 31-én nyitva marad.
+ */
+function bg_migrate_0151() {
+	$from = '2026-12-31';
+	$to   = '2026-12-29';
+
+	update_option( 'bg_delivery_closed', array_values( array_unique( array_merge( bg_no_run_days(), array( $from ) ) ) ) );
+
+	$data  = BG_Delivery::data();
+	$moved = array();
+	foreach ( $data['towns'] as &$t ) {
+		$thursday = null;
+		$has      = false;
+		foreach ( $t['runs'] as $run ) {
+			if ( isset( $run['date'] ) ) {
+				$has = $has || $to === $run['date'];
+			} elseif ( isset( $run['day'] ) ) {
+				$thursday = 4 === (int) $run['day'] ? $run : $thursday;
+				$has      = $has || 2 === (int) $run['day'];
+			}
+		}
+		if ( ! $thursday || ! empty( $t['off'] ) ) {
+			continue;
+		}
+		$moved[] = $t['name'];
+		if ( ! $has ) {
+			$t['runs'][] = array( 'date' => $to, 'min' => (int) $thursday['min'] );
+		}
+	}
+	unset( $t );
+	update_option( 'bg_towns', $data, false );
+	BG_Delivery::reset();
+
+	// A már leadott, december 31-re szóló nyitott rendelések átkerülnek a kedd járatára.
+	$orders = wc_get_orders( array( 'limit' => -1, 'status' => array( 'processing', 'on-hold', 'pending' ), 'meta_key' => '_bg_day', 'meta_value' => $from ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+	foreach ( $orders as $o ) {
+		if ( $from !== $o->get_meta( '_bg_day' ) || ! in_array( $o->get_meta( '_bg_town' ), $moved, true ) ) {
+			continue;
+		}
+		$o->update_meta_data( '_bg_day', $to );
+		$o->save();
+		$o->add_order_note( 'Kiszállítási nap: december 31. helyett december 29., kedd (ünnepi járatrend).' );
 	}
 }

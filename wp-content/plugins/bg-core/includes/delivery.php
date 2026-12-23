@@ -18,6 +18,19 @@ add_action( 'init', function () {
 	}
 }, 5 );
 
+/** Napok (Y-m-d), amikor nincs heti járat, de személyes átvétel van (admin: Kiszállítási területek → Járat nélküli napok). */
+function bg_no_run_days() {
+	$opt = get_option( 'bg_delivery_closed' );
+	return is_array( $opt ) ? $opt : array();
+}
+
+/** Minden nap, amikor nincs heti járat: a szünnapok és a csak a kiszállítást érintő napok. */
+function bg_delivery_closed_days() {
+	$days = array_values( array_unique( array_merge( bg_pickup_closed_days(), bg_no_run_days() ) ) );
+	sort( $days );
+	return $days;
+}
+
 final class BG_Delivery {
 
 	/** @var array|null */
@@ -79,6 +92,11 @@ final class BG_Delivery {
 		self::$data = null;
 	}
 
+	/** A betöltött tábla eldobása (a bg_towns opció közvetlen módosítása után). */
+	public static function reset() {
+		self::$data = null;
+	}
+
 	public static function areas() {
 		return self::data()['areas'];
 	}
@@ -129,7 +147,7 @@ final class BG_Delivery {
 			return null;
 		}
 		$dow    = (int) $day->format( 'w' ); // 0 = vasárnap … 6 = szombat (mint a JS getDay)
-		$closed = in_array( $ymd, bg_pickup_closed_days(), true ); // Szünnapon csak a dátummal felvett egyszeri járat megy.
+		$closed = in_array( $ymd, bg_delivery_closed_days(), true ); // Szünnapon és járat nélküli napon csak a dátummal felvett egyszeri járat megy.
 		foreach ( $town['runs'] as $run ) {
 			if ( isset( $run['date'] ) ? $run['date'] === $ymd : ( ! $closed && isset( $run['day'] ) && (int) $run['day'] === $dow ) ) {
 				return $run;

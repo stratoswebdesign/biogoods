@@ -152,7 +152,7 @@ function bg_catalog_script_body() {
 	$js .= '(B.recipes||[]).forEach(function(r){if(r.shop)r.shop=r.shop.filter(function(s){return ok[s[0]];});});})(window.BG,';
 	$js .= wp_json_encode( bg_catalog_products() ) . ',' . wp_json_encode( $adatlap ) . ');';
 	$js .= '(function(B,D){B.cutoffHour=D.cutoffHour;B.areas=D.areas;B.towns=D.towns.map(function(t){t.min=Math.min.apply(null,t.runs.map(function(r){return r.min;}));return t;});})(window.BG,' . wp_json_encode( array_merge( BG_Delivery::data(), array( 'towns' => BG_Delivery::towns() ) ) ) . ');';
-	$js .= 'window.BG.closed=' . wp_json_encode( array_values( bg_pickup_closed_days() ) ) . ';window.BG.notice=' . wp_json_encode( bg_notice_text() ) . ';';
+	$js .= 'window.BG.closed=' . wp_json_encode( bg_delivery_closed_days() ) . ';window.BG.notice=' . wp_json_encode( bg_notice_text() ) . ';';
 	return $js;
 }
 

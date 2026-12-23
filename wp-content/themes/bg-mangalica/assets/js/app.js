@@ -72,7 +72,10 @@
 
   // Admin felületen átírt minimumok (demó, ebben a böngészőben): kulcs = település|járatindex
   const overrides = store.get('bg_min_overrides2', {});
+  const isoNow = (() => { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); })();
   BG.towns.forEach((t) => {
+    const live = t.runs.filter((r) => !r.date || r.date >= isoNow); // a lejárt egyszeri járatok nem látszanak
+    if (live.length) t.runs = live;
     t.runs.forEach((r, ix) => { const v = overrides[t.name + '|' + ix]; if (typeof v === 'number') r.min = v; });
     t.min = Math.min.apply(null, t.runs.map((r) => r.min));
   });

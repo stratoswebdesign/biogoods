@@ -85,7 +85,12 @@
 			const d = new Date( b0.getTime() + k * 864e5 );
 			if ( ! ds.includes( d.getUTCDay() ) ) { continue; }
 			const prev = new Date( d.getTime() - 864e5 ).toISOString().slice( 0, 10 );
-			if ( b.ymd < prev || ( b.ymd === prev && b.h < 12 ) ) { return d.toISOString().slice( 0, 10 ); }
+			if ( b.ymd < prev || ( b.ymd === prev && b.h < 12 ) ) {
+				const ymd = d.toISOString().slice( 0, 10 );
+				// Ünnepi járatrend: a csütörtöki útvonal 2026. dec. 31. helyett dec. 29-én megy (rendelés dec. 28. délig).
+				if ( '2026-12-31' !== ymd ) { return ymd; }
+				if ( b.ymd < '2026-12-28' || ( '2026-12-28' === b.ymd && b.h < 12 ) ) { return '2026-12-29'; }
+			}
 		}
 		return '';
 	}

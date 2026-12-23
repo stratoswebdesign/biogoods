@@ -484,6 +484,7 @@ function bg_view_zones() {
 	echo '<input type="hidden" name="action" value="bg_zones_save">';
 	echo '<p><label><strong>Rendelési határidő:</strong> a kiszállítás előtti napon <input type="number" min="0" max="23" name="cutoff" value="' . (int) $data['cutoffHour'] . '" style="width:64px"> óráig</label></p>';
 	echo '<p><label><strong>Szünnapok</strong> (ezeken a napokon nincs járat és nincs személyes átvétel; soronként egy nap vagy időszak, pl. <code>2026-12-24 – 2026-12-27</code>)<br><textarea name="closed" rows="4" style="width:100%;max-width:420px">' . esc_textarea( bg_closed_text( bg_pickup_closed_days() ) ) . '</textarea></label></p>';
+	echo '<p><label><strong>Járat nélküli napok</strong> (nincs heti járat, de a személyes átvétel működik; ugyanaz a formátum)<br><textarea name="norun" rows="2" style="width:100%;max-width:420px">' . esc_textarea( bg_closed_text( bg_no_run_days() ) ) . '</textarea></label></p>';
 	echo '<table class="bg-table"><thead><tr><th>Aktív</th><th>Település</th><th>Terület</th><th>Járatok (nap:minimum)</th><th>Irányítószámok</th><th>Törlés</th></tr></thead><tbody>';
 	$rows   = BG_Delivery::all_towns();
 	$rows[] = array( 'name' => '', 'zone' => $areas[0]['id'], 'runs' => array(), 'zips' => array() );
@@ -545,6 +546,10 @@ add_action( 'admin_post_bg_zones_save', function () {
 	if ( null === $closed ) {
 		$errors[] = 'a szünnapok formátuma hibás (pl. 2026-12-24 vagy 2026-12-24 – 2026-12-27)';
 	}
+	$norun = isset( $_POST['norun'] ) ? bg_parse_closed( sanitize_textarea_field( wp_unslash( $_POST['norun'] ) ) ) : bg_no_run_days();
+	if ( null === $norun ) {
+		$errors[] = 'a járat nélküli napok formátuma hibás (pl. 2026-12-31)';
+	}
 	if ( $errors ) {
 		set_transient( 'bg_zones_msg_' . get_current_user_id(), 'Hiba, nem mentettem: ' . implode( '; ', $errors ), 120 );
 	} else {
@@ -554,6 +559,7 @@ add_action( 'admin_post_bg_zones_save', function () {
 		$cutoff = isset( $_POST['cutoff'] ) ? max( 0, min( 23, (int) $_POST['cutoff'] ) ) : 12;
 		update_option( 'bg_towns', array( 'cutoffHour' => $cutoff, 'areas' => $data['areas'], 'towns' => $towns ), false );
 		update_option( 'bg_pickup_closed', $closed );
+		update_option( 'bg_delivery_closed', $norun );
 		if ( function_exists( 'bg_catalog_flush' ) ) {
 			bg_catalog_flush();
 		}
