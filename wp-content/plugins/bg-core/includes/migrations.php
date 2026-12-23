@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const BG_MIGRATION = '0.13.5';
+const BG_MIGRATION = '0.14.0';
 
 add_action( 'init', function () {
 	if ( version_compare( (string) get_option( 'bg_migration', '0' ), BG_MIGRATION, '>=' ) || wp_installing() || ! function_exists( 'wc_get_products' ) ) {
@@ -38,7 +38,11 @@ add_action( 'init', function () {
 		bg_migrate_0133();
 		update_option( 'bg_migration', '0.13.3' );
 	}
-	bg_migrate_0135();
+	if ( version_compare( (string) get_option( 'bg_migration', '0' ), '0.13.5', '<' ) ) {
+		bg_migrate_0135();
+		update_option( 'bg_migration', '0.13.5' );
+	}
+	bg_migrate_0140();
 	update_option( 'bg_migration', BG_MIGRATION );
 	delete_option( 'bg_migration_lock' );
 	bg_catalog_flush();
@@ -195,4 +199,116 @@ function bg_migrate_0135() {
 	$p->update_meta_data( '_bg_pack', '1 csomag' );
 	$p->update_meta_data( '_bg_cw', 'no' );
 	$p->save();
+}
+
+/**
+ * 2026-12-23, Szűcs Csaba (Bio-Goods iroda) levelei: új termékfotók, új termékek, a fehér ajándékdoboz szünetel.
+ * Minden lépés ismételhető: ha a képcsere közben megszakad a kérés, a következő innen folytatja.
+ */
+function bg_migrate_0140() {
+	if ( function_exists( 'set_time_limit' ) ) {
+		@set_time_limit( 300 ); // phpcs:ignore
+	}
+	ignore_user_abort( true );
+	$json = BG_CORE_DIR . '/data/bg-data.json';
+	$data = json_decode( (string) file_get_contents( $json ), true );
+	$inst = new BG_Installer();
+	$get  = function ( $slug ) {
+		$post = get_page_by_path( $slug, OBJECT, 'product' );
+		return $post ? wc_get_product( $post->ID ) : null;
+	};
+
+	// 1. A köröm csomag saját fotót kapott.
+	$p = $get( 'korom-akcio' );
+	if ( $p && 'korom' === (string) $p->get_meta( '_bg_img' ) ) {
+		$p->update_meta_data( '_bg_img', 'korom-akcio' );
+		$p->save();
+	}
+
+	// 2. Fokhagymás rilette: megjött a fél kilós csomag fotója, a magyarázó mondat már nem kell.
+	$p   = $get( 'fokhagymas-rilette' );
+	$old = 'Fél kilós kiszerelés. A fotón a 25 dkg-os csomag látható.';
+	if ( $p ) {
+		if ( $old === (string) $p->get_meta( '_bg_desc' ) ) {
+			$p->update_meta_data( '_bg_desc', '' );
+		}
+		if ( $old === trim( wp_strip_all_tags( $p->get_description() ) ) ) {
+			$p->set_description( '' );
+		}
+		$p->save();
+	}
+
+	// 3. Új termékek, és két eddig fotó híján rejtett termék közzététele. Egyszer: ha az iroda később leveszi, úgy marad.
+	foreach ( array( 'aszalt-szilvas-kenomajas', 'csemege-snack-kolbasz', 'zsir-1kg', 'fott-fustolt-tarja' ) as $slug ) {
+		if ( get_option( 'bg_m0140_' . $slug ) ) {
+			continue;
+		}
+		$p = $get( $slug );
+		if ( ! $p ) {
+			$inst->import_products( $json, get_template_directory() . '/assets/img', 0, 0, array( $slug ) );
+		} elseif ( 'draft' === $p->get_status() ) {
+			$p->set_status( 'publish' );
+			$p->save();
+		}
+		update_option( 'bg_m0140_' . $slug, 1, false );
+	}
+
+	// 4. A fehér ajándékdoboz most nem elérhető, jövőre visszakerül: vázlat lesz, minden adata megmarad.
+	if ( ! get_option( 'bg_m0140_ajandekdoboz-10' ) ) {
+		$p = $get( 'ajandekdoboz-10' );
+		if ( $p && 'publish' === $p->get_status() ) {
+			$p->set_status( 'draft' );
+			$p->save();
+		}
+		update_option( 'bg_m0140_ajandekdoboz-10', 1, false );
+	}
+
+	// 5. Vázlatok, amelyekhez még adat kell az ügyféltől (ár, összetevők, illetve fotó).
+	$drafts = array(
+		'fekete-ajandekdoboz' => array(
+			'name' => 'Fekete ajándékdoboz (9 féle termékkel)',
+			'cat'  => 'ajandek',
+			'occ'  => array(),
+			'pack' => 'fekete díszdobozban',
+			'ingr' => '1 pár aszalt szilvás-fahéjas kolbász, 25 dkg rilette, 25 dkg dobozos kenőmájas, 1 tömlő aszalt szilvás kenőmájas, 20 dkg kolozsvári szalonna, 20 dkg parasztmájas, 2 pár virsli, 15 dkg angol szalonna, 1 doboz tepertőkrém',
+		),
+		'chilis-tepertokrem'  => array(
+			'name' => 'Magyaros chilis tepertőkrém',
+			'cat'  => 'felvagottak',
+			'occ'  => array( 'reggelire' ),
+			'pack' => '',
+			'ingr' => '',
+		),
+	);
+	foreach ( $drafts as $slug => $d ) {
+		if ( $get( $slug ) || get_option( 'bg_m0140_' . $slug ) ) {
+			continue;
+		}
+		$cat = get_term_by( 'slug', $d['cat'], 'product_cat' );
+		$p   = new WC_Product_Simple();
+		$p->set_name( $d['name'] );
+		$p->set_slug( $slug );
+		$p->set_status( 'draft' );
+		$p->set_tax_status( 'taxable' );
+		if ( $cat ) {
+			$p->set_category_ids( array( $cat->term_id ) );
+		}
+		$p->update_meta_data( '_bg_occ', $d['occ'] );
+		$p->update_meta_data( '_bg_pack', $d['pack'] );
+		$p->update_meta_data( '_bg_ingr', $d['ingr'] );
+		$p->update_meta_data( '_bg_cw', 'no' );
+		$p->save();
+		update_option( 'bg_m0140_' . $slug, 1, false );
+	}
+
+	// 6. Médiatári képek cseréje (admin-lista, levelek); az iroda által feltöltött képekhez nem nyúlunk.
+	$slugs = array( 'csipos-snack-kolbasz', 'csuloksajt', 'fokhagymas-rilette', 'fustolt-csemege-kolbasz', 'fustolt-csemege-szalonna', 'fustolt-csipos-kolbasz', 'fustolt-sonka', 'gesztelyi-paros', 'kolozsvari-szalonna', 'korom-akcio', 'hurka', 'nyelves-felvagott', 'paprikas-szalami', 'rakott-fej', 'tomlos-kenomajas', 'tomahawk', 'veres-hurka', 'zsir-1kg', 'fott-fustolt-tarja', 'chilis-tepertokrem' );
+	foreach ( $slugs as $slug ) {
+		$p = $get( $slug );
+		if ( ! $p || get_post_meta( $p->get_id(), '_bg_photo_rev', true ) ) {
+			continue;
+		}
+		$inst->refresh_images( $p, $data['photos'] );
+		update_post_meta( $p->get_id(), '_bg_photo_rev', '2026-12-23' );
+	}
 }

@@ -17,7 +17,7 @@
   const url = (p) => (window.BG_WP && BG_WP.route ? BG_WP.route(p) : BASE + p);
   // Saját termékfotó (2026-11-17), ha van; különben a régi webshop képe
   const PHOTOS = BG.photos || {};
-  const photo = (id, n) => BASE + 'assets/img/foto/termek/' + id + (n > 1 ? '-' + n : '') + '.jpg';
+  const photo = (id, n) => BASE + 'assets/img/foto/termek/' + id + (n > 1 ? '-' + n : '') + '.jpg' + (BG.photosV ? '?v=' + BG.photosV : '');
   const img = (id) => (PHOTOS[id] ? photo(id) : BASE + 'assets/img/termekek/' + id + '.jpg');
   // Termékmegjelenítéshez: új fotó → fehér hátterű régi változat → eredeti régi fotó
   const WHITE = new Set(BG.whiteImg || []);
@@ -744,12 +744,7 @@
         '<img loading="lazy" src="' + ppic(p) + '" alt="' + esc(p.name) + '" style="width:100%;aspect-ratio:1/1;object-fit:cover;background:#fff">' +
         '<div style="padding:14px 16px 18px;display:flex;flex-direction:column;gap:4px"><strong>' + esc(p.name) + '</strong><span class="price" style="font-size:22px;color:var(--gold)">' + ft(p.price) + '</span></div></a>';
     }).join(''));
-    fill('#home-awards', (BG.awards || []).map((a) => {
-      const p = P[a.id];
-      if (!p) return '';
-      return '<a class="award" href="' + url('termek.html?id=' + a.id) + '"><img loading="lazy" src="' + ppic(p) + '" alt="">' +
-        '<span class="stack" style="gap:2px"><strong>' + esc(a.name) + '</strong><span>' + esc(a.award) + '</span></span></a>';
-    }).join(''));
+    fill('#home-awards', awardsHTML());
     fill('#home-reviews', reviewsHTML());
   };
 
@@ -772,10 +767,18 @@
     return BG.reviews.map((r) => '<figure class="review"><span class="stars" role="img" aria-label="5 csillagból 5">★★★★★</span><blockquote>' + esc(r.text) + '</blockquote><figcaption>' + esc(r.name) + ' · Google</figcaption></figure>').join('');
   }
   function recipeCard(r) {
-    return '<a class="rcard" href="' + url('recept.html?id=' + r.id) + '"><div style="position:relative"><img loading="lazy" src="' + img(r.img) + '" alt="">' +
+    return '<a class="rcard" href="' + url('recept.html?id=' + r.id) + '"><div style="position:relative"><img loading="lazy" src="' + (r.pic ? recipePic(r.pic) : img(r.img)) + '" alt="">' +
       (r.video ? '<span class="tag gold" style="position:absolute;top:12px;left:12px">▶ Videó</span>' : '') + '</div>' +
       '<span class="meta">' + esc(r.meta) + '</span><span class="t">' + esc(r.title) + '</span></a>';
   }
+
+  const awardsHTML = () => (BG.awards || []).map((a) => {
+    const p = P[a.id];
+    if (!p) return '';
+    return '<a class="award" href="' + url('termek.html?id=' + a.id) + '"><img loading="lazy" src="' + ppic(p) + '" alt="">' +
+      '<span class="stack" style="gap:2px"><strong>' + esc(a.name) + '</strong><span>' + esc(a.award) + '</span></span></a>';
+  }).join('');
+  const recipePic = (n) => BASE + 'assets/img/foto/recept/' + n + '.jpg';
 
   /* ---------- terméklista: kategória / alkalom / keresés ---------- */
   pages.list = function () {
@@ -1478,7 +1481,7 @@
     $('#recipe-root').innerHTML =
       '<header style="max-width:1100px;margin:0 auto;padding:48px 0 28px;display:flex;flex-direction:column;gap:14px"><nav class="crumbs" aria-label="Morzsamenü"><a href="' + url('receptek.html') + '">Receptek</a><span aria-hidden="true">/</span><span aria-current="page">' + esc(r.meta) + '</span></nav>' +
       '<h1>' + esc(r.title) + '</h1><div class="row muted" style="gap:10px 28px;font-size:15px"><span><strong style="color:var(--ink)">' + esc(r.serves) + '</strong></span><span>Előkészítés: <strong style="color:var(--ink)">' + esc(r.prep) + '</strong></span>' + (r.wait !== '–' ? '<span>Várakozás: <strong style="color:var(--ink)">' + esc(r.wait) + '</strong></span>' : '') + (r.cook !== '–' ? '<span>Sütés/főzés: <strong style="color:var(--ink)">' + esc(r.cook) + '</strong></span>' : '') + '</div></header>' +
-      '<img src="' + img(r.img) + '" alt="" style="max-width:1100px;width:100%;margin:0 auto;aspect-ratio:' + (r.ratio || '21/9') + ';object-fit:cover;border-radius:22px">' +
+      '<img src="' + (r.pic ? recipePic(r.pic) : img(r.img)) + '" alt="" style="max-width:' + (r.maxw || 1100) + 'px;width:100%;margin:0 auto;aspect-ratio:' + (r.ratio || '21/9') + ';object-fit:cover;border-radius:22px">' +
       '<div style="max-width:1100px;margin:0 auto;padding:48px 0 64px;display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start">' +
       '<aside style="flex:1 1 300px;max-width:360px;display:flex;flex-direction:column;gap:18px"><div class="card"><h2 style="font-size:26px;margin-bottom:12px">Hozzávalók</h2><ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px">' +
       r.ingredients.map((x, ix) => '<li><label class="check"><input type="checkbox" id="ing' + ix + '"><span>' + esc(x) + '</span></label></li>').join('') + '</ul></div>' +
@@ -1488,6 +1491,7 @@
       '<div style="flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:28px"><p class="lead" style="font-size:19px">' + esc(r.lead) + '</p><h2 style="font-size:32px">Elkészítés</h2>' +
       '<ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px">' + r.steps.map((s, ix) => '<li style="display:flex;gap:18px"><span style="flex:none;width:44px;height:44px;border-radius:22px;background:var(--ink);color:var(--gold);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:20px">' + (ix + 1) + '</span><p style="margin-top:8px">' + esc(s) + '</p></li>').join('') + '</ol>' +
       (r.tip ? '<div class="card"><p><strong>Tipp</strong></p><p class="muted" style="margin-top:4px">' + esc(r.tip) + '</p></div>' : '') +
+      (r.pics ? r.pics.map(([n, alt]) => '<img loading="lazy" src="' + recipePic(n) + '" alt="' + esc(alt) + '" width="1200" height="1200" style="width:100%;max-width:560px;height:auto;border-radius:16px">').join('') : '') +
       (VID.recipes[r.id] ? vcard(VID.recipes[r.id]) : r.video ? '<div class="dark-ph">[A chef-videó beágyazása a Bio-Goods Facebook-oldaláról – süti-hozzájárulás után töltődik]</div>' : '') + '</div></div>';
     $('#recipe-more').innerHTML = BG.recipes.filter((x) => x.id !== r.id).slice(0, 3).map(recipeCard).join('');
   };
@@ -1621,6 +1625,7 @@
   bindTownChecks(document);
   $$('[data-reviews]').forEach((el) => { el.innerHTML = reviewsHTML(); });
   $$('[data-routes]').forEach((el) => { el.innerHTML = routeCards(); });
+  $$('[data-awards]').forEach((el) => { el.innerHTML = awardsHTML(); });
   $$('[data-recipes]').forEach((el) => { el.innerHTML = BG.recipes.slice(0, +(el.getAttribute('data-recipes') || 3)).map(recipeCard).join(''); });
   $$('[data-products]').forEach((el) => { el.innerHTML = el.getAttribute('data-products').split(',').map((id) => P[id.trim()]).filter(Boolean).map(productCard).join(''); });
 

@@ -286,6 +286,24 @@ class BG_Installer {
 		return array( 'done' => $n, 'total' => $total, 'next' => $limit ? $offset + $limit : $total );
 	}
 
+	/**
+	 * A termék médiatári képeinek cseréje a sablon mostani fotóira. Csak akkor nyúl hozzá, ha a képeket
+	 * az import tette fel (az ujjlenyomat egyezik) vagy nincs kép; az iroda által cserélt fotó marad.
+	 */
+	public function refresh_images( WC_Product $prod, array $photos ) {
+		$has = $prod->get_image_id() || $prod->get_gallery_image_ids();
+		if ( $has && bg_photo_signature( $prod ) !== (string) get_post_meta( $prod->get_id(), '_bg_photo_base', true ) ) {
+			return false;
+		}
+		$p = array(
+			'id'   => $prod->get_slug(),
+			'name' => $prod->get_name(),
+			'img'  => (string) ( get_post_meta( $prod->get_id(), '_bg_img', true ) ?: $prod->get_slug() ),
+		);
+		$this->attach_images( $prod, $p, $photos, array(), get_template_directory() . '/assets/img' );
+		return true;
+	}
+
 	private function attach_images( WC_Product $prod, array $p, array $photos, array $white, $dir ) {
 		require_once ABSPATH . 'wp-admin/includes/media.php';
 		require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -318,7 +336,8 @@ class BG_Installer {
 			$prod->set_image_id( array_shift( $ids ) );
 			$prod->set_gallery_image_ids( $ids );
 			$prod->save();
-			update_post_meta( $prod->get_id(), '_bg_photo_base', bg_photo_signature( $prod ) );
+			// Frissen beolvasva: a WooCommerce a kiürített galériát a memóriában tartott példányon nem törli.
+			update_post_meta( $prod->get_id(), '_bg_photo_base', bg_photo_signature( wc_get_product( $prod->get_id() ) ) );
 		}
 	}
 

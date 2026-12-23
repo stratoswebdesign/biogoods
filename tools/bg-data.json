@@ -405,7 +405,7 @@
    "pack": "5 kg",
    "price": 5500,
    "unit": 1100,
-   "img": "korom",
+   "img": "korom-akcio",
    "old": 8000,
    "ingr": "Mangalica köröm",
    "tag": "Akció"
@@ -445,6 +445,18 @@
    "unit": 9800,
    "img": "miskolci-kolbasz",
    "ingr": "Mangalica sertéshús, ipari szalonna, étkezési só, fokhagyma, őrölt bors, őrölt kömény, sertésbél. Bükkfán füstölve"
+  },
+  {
+   "id": "csemege-snack-kolbasz",
+   "name": "Füstölt csemege snack kolbász",
+   "cat": "kolbaszok",
+   "occ": [],
+   "pack": "150 g",
+   "price": 1635,
+   "unit": 10900,
+   "img": "csemege-snack-kolbasz",
+   "ingr": "Mangalica sertéshús, ipari szalonna, nitrites só, téliszalámi fűszerkeverék. Bükkfán füstölve",
+   "allergen": "nitrit"
   },
   {
    "id": "csipos-snack-kolbasz",
@@ -704,6 +716,21 @@
    "allergen": "nitrit"
   },
   {
+   "id": "aszalt-szilvas-kenomajas",
+   "name": "Aszalt szilvás kenőmájas (kenhető)",
+   "cat": "felvagottak",
+   "occ": [
+    "reggelire"
+   ],
+   "pack": "230 g",
+   "price": 1340,
+   "unit": 6100,
+   "img": "aszalt-szilvas-kenomajas",
+   "cw": false,
+   "ingr": "Mangalica máj, vegyes belsőség, mangalica szalonna, vöröshagyma, nitrites pácsó, őrölt bors, majoránna, aszalt szilva",
+   "allergen": "nitrit"
+  },
+  {
    "id": "parasztmajas",
    "name": "Parasztmájas (darabos)",
    "cat": "felvagottak",
@@ -841,7 +868,6 @@
    "price": 3350,
    "unit": 6700,
    "img": "fokhagymas-rilette",
-   "desc": "Fél kilós kiszerelés. A fotón a 25 dkg-os csomag látható.",
    "ingr": "Mangalica sertéshús, fokhagyma, étkezési só"
   },
   {
@@ -1096,10 +1122,28 @@
  ],
  "hidden": [
   "zsir-05kg",
-  "zsir-1kg",
-  "fott-fustolt-tarja"
+  "ajandekdoboz-10"
  ],
  "adatlap": {
+  "aszalt-szilvas-kenomajas": {
+   "ossz": "Mangalica máj, vegyes belsőség, mangalica szalonna, vöröshagyma, nitrites pácsó, őrölt bors, majoránna, aszalt szilva",
+   "allerg": "nitrit",
+   "csom": "tömlő",
+   "tar": "0–(+5) °C",
+   "szav": "30 nap",
+   "felb": "2–3 nap",
+   "fagyH": "Nem ajánlott (minőségromlás)"
+  },
+  "csemege-snack-kolbasz": {
+   "ossz": "Mangalica sertéshús, ipari szalonna, nitrites só, téliszalámi fűszerkeverék",
+   "megj": "Bükkfán füstölve",
+   "allerg": "nitrit",
+   "csom": "vákuumfólia",
+   "tar": "0–(+5) °C",
+   "szav": "90 nap",
+   "fagyH": "-18 °C",
+   "fagyI": "4–6 hónap"
+  },
   "szuz": {
    "ossz": "Mangalica szűz",
    "csom": "vákuumfólia",
@@ -1782,7 +1826,7 @@
   "teliszalami": 2,
   "chilis-parizsi": 2,
   "fredi-szelet": 2,
-  "nyelves-felvagott": 2,
+  "nyelves-felvagott": 1,
   "bosegtal": 2,
   "veres-hurka": 1,
   "abalt-szalonna": 2,
@@ -1792,34 +1836,34 @@
   "comb": 2,
   "csaszarhus": 2,
   "csipos-paprikas-szalami": 2,
-  "csipos-snack-kolbasz": 3,
+  "csipos-snack-kolbasz": 1,
   "csontos-karaj": 2,
   "csulok": 2,
   "csulok-csont-nelkul": 2,
-  "csuloksajt": 2,
+  "csuloksajt": 1,
   "dagado": 2,
   "daralthus": 3,
   "debreceni-paros": 2,
   "dobozos-kenomajas": 2,
-  "fokhagymas-rilette": 2,
+  "fokhagymas-rilette": 1,
   "formazott-nyers-szalonna": 1,
-  "fustolt-csemege-kolbasz": 2,
-  "fustolt-csemege-szalonna": 2,
-  "fustolt-csipos-kolbasz": 2,
+  "fustolt-csemege-kolbasz": 1,
+  "fustolt-csemege-szalonna": 1,
+  "fustolt-csipos-kolbasz": 1,
   "fustolt-oldalas": 2,
   "fustolt-parizsi": 3,
-  "fustolt-sonka": 2,
+  "fustolt-sonka": 1,
   "fustolt-virsli": 2,
-  "gesztelyi-paros": 2,
+  "gesztelyi-paros": 1,
   "grillkolbasz-bajor": 1,
   "grillkolbasz-magyaros": 1,
   "hagyomany-izei": 4,
   "hamburgerhus": 2,
-  "hurka": 3,
+  "hurka": 1,
   "husos-csont": 2,
   "karaj-csont-nelkul": 2,
   "kocsonya-csomag": 3,
-  "kolozsvari-szalonna": 2,
+  "kolozsvari-szalonna": 1,
   "korom": 2,
   "lapocka": 2,
   "mangalica-maj": 2,
@@ -1827,7 +1871,7 @@
   "oldalas": 3,
   "parasztmajas": 2,
   "parizsi": 1,
-  "rakott-fej": 2,
+  "rakott-fej": 1,
   "sos-szalonna": 2,
   "sutokolbasz": 2,
   "szuz": 2,
@@ -1836,8 +1880,8 @@
   "teperto": 1,
   "tepertokrem": 1,
   "tepett-hus": 2,
-  "tomahawk": 3,
-  "tomlos-kenomajas": 2,
+  "tomahawk": 1,
+  "tomlos-kenomajas": 1,
   "virsli": 2,
   "zsirnakvalo": 2,
   "csontos-tarja": 3,
@@ -1849,7 +1893,14 @@
   "ajandekkartya-5000": 2,
   "ajandekkartya-10000": 2,
   "ajandekkartya-20000": 2,
-  "zsir-5kg": 1
+  "zsir-5kg": 1,
+  "aszalt-szilvas-kenomajas": 1,
+  "csemege-snack-kolbasz": 1,
+  "fott-fustolt-tarja": 1,
+  "zsir-1kg": 1,
+  "korom-akcio": 1,
+  "chilis-tepertokrem": 1,
+  "paprikas-szalami": 1
  },
  "whiteImg": [
   "abalt-szalonna",
