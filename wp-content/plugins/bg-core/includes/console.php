@@ -1191,7 +1191,7 @@ function bg_con_shop() {
 		'Üzemeltető'          => 'Selyemgubó Szociális Szövetkezet',
 		'Bolt címe'           => $addr,
 		'Értesítési e-mail'   => get_option( 'admin_email' ),
-		'Feladó e-mail'       => get_option( 'woocommerce_email_from_address' ),
+		'Feladó e-mail'       => function_exists( 'bg_smtp_ready' ) && bg_smtp_ready( bg_smtp_settings() ) ? bg_smtp_settings()['from'] : get_option( 'woocommerce_email_from_address' ),
 		'Időzóna'             => wp_timezone_string(),
 		'Pénznem'             => get_woocommerce_currency() . ' (' . html_entity_decode( get_woocommerce_currency_symbol() ) . ')',
 		'Rendelési határidő'  => 'a kiszállítás előtti napon ' . BG_Delivery::cutoff_hour() . ':00',
@@ -1244,6 +1244,9 @@ function bg_con_shop() {
 
 function bg_con_news() {
 	$news = array(
+		array( '2026. 12. 24.', 'Rendelési levelek feladója', array(
+			'Előkészítve: a levélküldés beállítása után a webshop levelei a rendeles@bgmangalica.hu címről mennek. Ha a vevő válaszol, a levele a mangalica@bio-goods.hu postafiókba érkezik.',
+		) ),
 		array( '2026. 12. 23.', 'Élesítés előtti javítások', array(
 			'A Kapcsolat és a Cégeknek oldal űrlapja e-mailt küld. A levelet az „Új rendelés” értesítés címzettjei kapják, és a válasz gombbal rögtön az érdeklődőnek írsz.',
 			'Megújult „A mangalica útja” oldal és felső szállítási sáv.',
