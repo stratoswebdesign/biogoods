@@ -17,10 +17,23 @@ add_action( 'after_setup_theme', function () {
 	add_theme_support( 'html5', array( 'search-form', 'gallery', 'caption', 'style', 'script' ) );
 } );
 
-/** A demó oldalsablonjai: demo-pages/<név>.html. */
+/* Az angol megjelenítést a bg-core adja (includes/i18n.php); nélküle a sablon magyarul működik. */
+if ( ! function_exists( 'bg_is_en' ) ) {
+	function bg_is_en() {
+		return false;
+	}
+	function bg_t( $hu ) {
+		return $hu;
+	}
+	function bg_en_list( $hu ) {
+		return $hu;
+	}
+}
+
+/** A demó oldalsablonjai: demo-pages/<név>.html, angolul demo-pages/en/<név>.html. */
 function bg_demo_template_path( $name ) {
 	$name = preg_replace( '/[^a-z0-9-]/', '', (string) $name );
-	$file = get_template_directory() . '/demo-pages/' . $name . '.html';
+	$file = get_template_directory() . '/demo-pages/' . ( bg_is_en() ? 'en/' : '' ) . $name . '.html';
 	return $name && is_readable( $file ) ? $file : '';
 }
 
@@ -111,12 +124,17 @@ function bg_page_map() {
 		'fiokom'    => function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'myaccount' ) : home_url( '/fiokom/' ),
 		'koszonjuk' => function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'myaccount' ) : home_url( '/fiokom/' ),
 	);
+	if ( bg_is_en() ) { // az angol slugokat a böngésző nem ismeri, ezért minden oldal címe itt megy ki
+		foreach ( array_keys( BG_I18n::data( 'slugs' )['titles'] ) as $slug ) {
+			$map[ $slug ] = $map[ $slug ] ?? home_url( '/' . $slug . '/' );
+		}
+	}
 	return $map;
 }
 
 function bg_rewrite_links( $html ) {
 	$assets = get_template_directory_uri() . '/assets/';
-	$html   = preg_replace( '#(src|href|poster|srcset)="assets/#', '$1="' . $assets, $html );
+	$html   = preg_replace( '#(src|href|poster|srcset|data-mobile)="assets/#', '$1="' . $assets, $html );
 	return preg_replace_callback(
 		'#href="((?!https?:|mailto:|tel:|\#|/)[a-z0-9/_-]+\.html(?:[?\#][^"]*)?)"#i',
 		function ( $m ) {
@@ -146,7 +164,7 @@ add_action( 'wp_head', function () {
 	if ( function_exists( 'is_product' ) && is_product() ) {
 		$prod = wc_get_product( get_queried_object_id() );
 		if ( $prod ) {
-			$desc = wp_strip_all_tags( $prod->get_description() ?: get_post_meta( $prod->get_id(), '_bg_ingr', true ) );
+			$desc = wp_strip_all_tags( $prod->get_description() ?: bg_en_list( get_post_meta( $prod->get_id(), '_bg_ingr', true ) ) );
 			$desc = $prod->get_name() . ' – ' . $prod->get_short_description() . ( $desc ? '. ' . $desc : '' );
 		}
 	} elseif ( function_exists( 'is_product_category' ) && is_product_category() ) {
@@ -193,15 +211,31 @@ add_action( 'wp_enqueue_scripts', function () {
 	$cfg = array(
 		'home'          => home_url( '/' ),
 		'assets'        => $uri . '/',
-		'ajax'          => admin_url( 'admin-ajax.php' ),
+		'ajax'          => admin_url( 'admin-ajax.php' . ( bg_is_en() ? '?lang=en' : '' ) ),
 		'checkout'      => wc_get_checkout_url(),
 		'admin'         => admin_url( 'admin.php?page=wc-orders' ),
 		'pages'         => bg_page_map(),
 		'orderReceived' => is_wc_endpoint_url( 'order-received' ),
 		'isCheckout'    => is_checkout(),
+		'lang'          => bg_is_en() ? 'en' : 'hu',
+		't'             => array( // a bg-wp.js feliratai
+			'loading' => bg_t( 'Pénztár betöltése…' ),
+			'how'     => bg_t( 'Hogyan kéred?' ),
+			'choose'  => bg_t( 'Válaszd ki a kosárban:' ),
+			'zip'     => bg_t( 'Add meg az irányítószámodat vagy a településedet a kosárban.' ),
+			'fail'    => bg_t( 'A pénztár most nem tölthető be (%s). Kérjük, próbáld újra.' ),
+			'error'   => bg_t( 'Hiba' ),
+		),
 	);
+	$alt = function_exists( 'bg_alt_urls' ) ? bg_alt_urls() : array();
+	if ( $alt ) {
+		$cfg['alt'] = $alt; // nyelvváltó
+	}
+	$js = function ( $name ) { // data.js, app.js – angolul data.en.js, app.en.js (tools/build-en.js)
+		return '/js/' . $name . ( bg_is_en() ? '.en' : '' ) . '.js';
+	};
 
-	wp_enqueue_script( 'bg-data', $uri . '/js/data.js', array(), $ver( '/js/data.js' ), true );
+	wp_enqueue_script( 'bg-data', $uri . $js( 'data' ), array(), $ver( $js( 'data' ) ), true );
 	wp_add_inline_script( 'bg-data', 'window.BG_WP_CFG=' . wp_json_encode( $cfg ) . ';', 'after' );
 	// élő termékadatok, adatlapok, települések: külön, hosszan gyorsítótárazható fájlban (a verzió a tartalom hash-e)
 	if ( function_exists( 'bg_catalog_script_url' ) ) {
@@ -209,7 +243,7 @@ add_action( 'wp_enqueue_scripts', function () {
 	}
 	wp_enqueue_script( 'bg-wp', $uri . '/js/bg-wp.js', array( 'bg-data', 'bg-catalog' ), $ver( '/js/bg-wp.js' ), true );
 	if ( bg_current_demo() || is_checkout() || is_account_page() || is_page() ) {
-		wp_enqueue_script( 'bg-app', $uri . '/js/app.js', array( 'bg-wp' ), $ver( '/js/app.js' ), true );
+		wp_enqueue_script( 'bg-app', $uri . $js( 'app' ), array( 'bg-wp' ), $ver( $js( 'app' ) ), true );
 	}
 }, 20 );
 
@@ -253,5 +287,5 @@ add_filter( 'show_admin_bar', function ( $show ) {
 
 /** A böngésző ne töltse elő a pénztárat, a kosarat és a fiókot (az előtöltött átirányítás üres kosarat mutatna). */
 add_filter( 'wp_speculation_rules_href_exclude_paths', function ( $paths ) {
-	return array_merge( $paths, array( '/penztar/*', '/penztar', '/kosar/*', '/fiokom/*', '/*\\?*add-to-cart=*' ) );
+	return array_merge( $paths, array( '/penztar/*', '/penztar', '/kosar/*', '/fiokom/*', '/en/checkout/*', '/en/checkout', '/en/cart/*', '/en/my-account/*', '/*\\?*add-to-cart=*' ) );
 } );

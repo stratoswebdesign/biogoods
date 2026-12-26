@@ -42,7 +42,11 @@ function bg_product_photos( WC_Product $p ) {
 	return array( wc_placeholder_img_src( 'large' ) );
 }
 
+/** A magyar terméklista. Angol kérésben is magyar adatokkal és címekkel épül, mert közös a gyorsítótára. */
 function bg_catalog_products() {
+	return BG_I18n::in( 'hu', 'bg_catalog_products_build' );
+}
+function bg_catalog_products_build() {
 	$cached = get_transient( BG_CATALOG_CACHE );
 	if ( is_array( $cached ) ) {
 		return $cached;
@@ -121,13 +125,54 @@ function bg_catalog_products() {
 	return $out;
 }
 
+/** A terméklista angolul: ugyanazok a termékek és árak, lefordított szövegekkel. `hu`: a magyar név (keresés, termékoldal). */
+function bg_catalog_products_en() {
+	return array_map( function ( $p ) {
+		$p['hu']   = $p['name'];
+		$p['name'] = bg_t( $p['name'] );
+		$p['pack'] = bg_en_pack( $p['pack'] );
+		$p['url']  = get_permalink( $p['wid'] );
+		foreach ( array( 'tag', 'desc' ) as $k ) {
+			if ( isset( $p[ $k ] ) ) {
+				$p[ $k ] = bg_t( $p[ $k ], 'desc' === $k ? '' : null );
+			}
+		}
+		foreach ( array( 'ingr', 'allergen' ) as $k ) {
+			if ( isset( $p[ $k ] ) ) {
+				$p[ $k ] = bg_en_list( $p[ $k ] );
+			}
+		}
+		if ( isset( $p['optq'] ) ) {
+			$p['optq'] = bg_product_options_label( $p['wid'] );
+		}
+		return $p;
+	}, bg_catalog_products() );
+}
+
+/** Adatlap angolul. A választható kivitel (opciok) magyar marad: azt a rendelés tárolja, a feliratát a BG.optL adja. */
+function bg_adatlap_en( array $a ) {
+	foreach ( $a as $k => $v ) {
+		if ( ! is_string( $v ) ) {
+			continue;
+		}
+		if ( in_array( $k, array( 'ossz', 'allerg' ), true ) ) {
+			$a[ $k ] = bg_en_list( $v );
+		} elseif ( in_array( $k, array( 'szav', 'felb', 'fagyI' ), true ) ) {
+			$a[ $k ] = bg_en_duration( $v );
+		} else {
+			$a[ $k ] = bg_t( $v );
+		}
+	}
+	return $a;
+}
+
 /** A termékadatlapok (összetevők, tárolás, kivitel) a sablonnak. */
 function bg_catalog_adatlap() {
 	$out = array();
 	foreach ( bg_catalog_products() as $p ) {
 		$a = get_post_meta( $p['wid'], '_bg_adatlap', true );
 		if ( is_array( $a ) && $a ) {
-			$out[ $p['id'] ] = $a;
+			$out[ $p['id'] ] = bg_is_en() ? bg_adatlap_en( $a ) : $a;
 		}
 	}
 	return $out;
@@ -150,8 +195,22 @@ function bg_catalog_script_body() {
 	$js  = '(function(B,P,A){if(!P||!P.length)return;B.products=P;B.adatlap=Object.assign({},B.adatlap||{},A||{});';
 	$js .= 'var ok={};P.forEach(function(p){ok[p.id]=1;});B.featured=(B.featured||[]).filter(function(i){return ok[i];});';
 	$js .= '(B.recipes||[]).forEach(function(r){if(r.shop)r.shop=r.shop.filter(function(s){return ok[s[0]];});});})(window.BG,';
-	$js .= wp_json_encode( bg_catalog_products() ) . ',' . wp_json_encode( $adatlap ) . ');';
-	$js .= '(function(B,D){B.cutoffHour=D.cutoffHour;B.areas=D.areas;B.towns=D.towns.map(function(t){t.min=Math.min.apply(null,t.runs.map(function(r){return r.min;}));return t;});})(window.BG,' . wp_json_encode( array_merge( BG_Delivery::data(), array( 'towns' => BG_Delivery::towns() ) ) ) . ');';
+	$js .= wp_json_encode( bg_is_en() ? bg_catalog_products_en() : bg_catalog_products() ) . ',' . wp_json_encode( $adatlap ) . ');';
+	$delivery = array_merge( BG_Delivery::data(), array( 'towns' => BG_Delivery::towns() ) );
+	if ( bg_is_en() ) {
+		foreach ( $delivery['areas'] as &$area ) {
+			$area['name'] = bg_t( $area['name'] );
+		}
+		unset( $area );
+		$opts = array();
+		foreach ( bg_catalog_products() as $p ) {
+			foreach ( $p['opts'] ?? array() as $o ) {
+				$opts[ $o ] = bg_t( $o );
+			}
+		}
+		$js .= 'window.BG.optL=' . wp_json_encode( (object) $opts ) . ';';
+	}
+	$js .= '(function(B,D){B.cutoffHour=D.cutoffHour;B.areas=D.areas;B.towns=D.towns.map(function(t){t.min=Math.min.apply(null,t.runs.map(function(r){return r.min;}));return t;});})(window.BG,' . wp_json_encode( $delivery ) . ');';
 	$js .= 'window.BG.closed=' . wp_json_encode( bg_delivery_closed_days() ) . ';window.BG.notice=' . wp_json_encode( bg_notice_text() ) . ';';
 	return $js;
 }
@@ -159,7 +218,7 @@ function bg_catalog_script_body() {
 /** Az értesítősáv szövege (a fejléc felett), vagy '' ha ki van kapcsolva. */
 function bg_notice_text() {
 	$n = bg_notice();
-	return $n['on'] ? $n['text'] : '';
+	return $n['on'] ? bg_t( $n['text'] ) : '';
 }
 function bg_notice() {
 	$n = get_option( 'bg_notice' );
@@ -170,10 +229,15 @@ function bg_notice() {
 }
 
 function bg_catalog_script_url() {
-	$hash = get_transient( 'bg_catalog_hash_v2' );
+	// Nyelvenként külön hash, egy tárolóban: a bg_catalog_hash_v2 törlése mindkettőt frissíti.
+	$all  = get_transient( 'bg_catalog_hash_v2' );
+	$all  = is_array( $all ) ? $all : array();
+	$key  = bg_lang() . BG_CORE_VERSION;
+	$hash = $all[ $key ] ?? '';
 	if ( ! $hash ) {
-		$hash = substr( md5( bg_catalog_script_body() ), 0, 12 );
-		set_transient( 'bg_catalog_hash_v2', $hash, DAY_IN_SECONDS );
+		$hash        = substr( md5( bg_catalog_script_body() ), 0, 12 );
+		$all[ $key ] = $hash;
+		set_transient( 'bg_catalog_hash_v2', $all, DAY_IN_SECONDS );
 	}
 	return add_query_arg( 'bg_catalog', $hash, home_url( '/' ) );
 }

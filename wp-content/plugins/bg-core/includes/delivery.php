@@ -197,32 +197,35 @@ final class BG_Delivery {
 	public static function validate( $town_name, $ymd, $subtotal, ?DateTimeImmutable $now = null ) {
 		$town = self::town( $town_name );
 		if ( ! $town ) {
-			return __( 'Erre a településre jelenleg nem szállítunk. Válassz a listából.', 'bg-core' );
+			return bg_t( 'Erre a településre jelenleg nem szállítunk. Válassz a listából.' );
 		}
 		if ( ! $ymd || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $ymd ) ) {
-			return __( 'Válassz kiszállítási napot.', 'bg-core' );
+			return bg_t( 'Válassz kiszállítási napot.' );
 		}
 		$run = self::run_for_date( $town, $ymd );
 		if ( ! $run ) {
-			return __( 'Ezen a napon nincs járat a településedre. Válassz másik napot.', 'bg-core' );
+			return bg_t( 'Ezen a napon nincs járat a településedre. Válassz másik napot.' );
 		}
 		$now = $now ?: self::now();
 		if ( $now >= self::cutoff_for( $ymd ) ) {
-			return __( 'Erre a napra már lejárt a rendelési határidő (előző nap 12:00). Válassz egy későbbi napot.', 'bg-core' );
+			return bg_t( 'Erre a napra már lejárt a rendelési határidő (előző nap 12:00). Válassz egy későbbi napot.' );
 		}
 		if ( $subtotal < (int) $run['min'] ) {
 			/* translators: %s: minimum összeg */
-			return sprintf( __( 'Erre a településre a rendelési minimum %s. Tegyél még a kosárba.', 'bg-core' ), self::ft( (int) $run['min'] ) );
+			return sprintf( bg_t( 'Erre a településre a rendelési minimum %s. Tegyél még a kosárba.' ), self::ft( (int) $run['min'] ) );
 		}
 		return null;
 	}
 
 	public static function ft( $n ) {
-		return number_format( (float) $n, 0, ',', "\u{00a0}" ) . "\u{00a0}Ft";
+		return number_format( (float) $n, 0, bg_is_en() ? '.' : ',', bg_is_en() ? ',' : "\u{00a0}" ) . "\u{00a0}Ft";
 	}
 
 	public static function date_label( $ymd ) {
 		$d    = DateTimeImmutable::createFromFormat( '!Y-m-d', $ymd, self::tz() );
+		if ( bg_is_en() ) {
+			return $d->format( 'l, j F' );
+		}
 		$days = array( 'vasárnap', 'hétfő', 'kedd', 'szerda', 'csütörtök', 'péntek', 'szombat' );
 		$mon  = array( '', 'január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december' );
 		return $mon[ (int) $d->format( 'n' ) ] . ' ' . $d->format( 'j' ) . '., ' . $days[ (int) $d->format( 'w' ) ];

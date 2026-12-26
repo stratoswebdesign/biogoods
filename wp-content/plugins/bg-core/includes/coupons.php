@@ -52,7 +52,7 @@ function bg_campaign_uses_by_email( $campaign, $email, $exclude_order_id = 0 ) {
 }
 
 function bg_campaign_once_msg( $campaign ) {
-	return 'xmas2026' === $campaign ? 'A karácsonyi kártyából vásárlónként egy kód váltható be.' : 'Ezt a kedvezményt vásárlónként egyszer lehet beváltani.';
+	return 'xmas2026' === $campaign ? bg_t( 'A karácsonyi kártyából vásárlónként egy kód váltható be.' ) : bg_t( 'Ezt a kedvezményt vásárlónként egyszer lehet beváltani.' );
 }
 
 /** Pénztárkor: egy vásárló a kampányból csak egy kódot válthat be (e-mail-cím alapján). */
@@ -62,7 +62,7 @@ add_action( 'woocommerce_after_checkout_validation', function ( $data, $errors )
 		$c        = new WC_Coupon( $code );
 		$campaign = $c->get_id() ? get_post_meta( $c->get_id(), '_bg_campaign', true ) : '';
 		if ( $campaign && bg_campaign_uses_by_email( $campaign, $email ) > 0 ) {
-			$errors->add( 'bg_coupon_once', bg_campaign_once_msg( $campaign ) . ' Ehhez az e-mail-címhez már tartozik beváltás.' );
+			$errors->add( 'bg_coupon_once', bg_campaign_once_msg( $campaign ) . ' ' . bg_t( 'Ehhez az e-mail-címhez már tartozik beváltás.' ) );
 		}
 	}
 }, 20, 2 );

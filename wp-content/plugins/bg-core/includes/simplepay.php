@@ -213,12 +213,12 @@ add_filter( 'woocommerce_payment_gateways', function ( $gateways ) {
 				if ( $this->description ) {
 					echo wp_kses_post( wpautop( wptexturize( apply_filters( 'woocommerce_gateway_description', $this->description, $this->id ) ) ) );
 				}
-				echo '<p class="form-row validate-required" style="margin-top:8px"><label class="woocommerce-form__label woocommerce-form__label-for-checkbox checkbox"><input type="checkbox" class="input-checkbox" name="bg_sp_accept" value="1"> <span>Elfogadom a fenti adattovábbítási nyilatkozatot.</span> <abbr class="required" title="kötelező">*</abbr></label></p>';
+				echo '<p class="form-row validate-required" style="margin-top:8px"><label class="woocommerce-form__label woocommerce-form__label-for-checkbox checkbox"><input type="checkbox" class="input-checkbox" name="bg_sp_accept" value="1"> <span>' . esc_html( bg_t( 'Elfogadom a fenti adattovábbítási nyilatkozatot.' ) ) . '</span> <abbr class="required" title="' . esc_attr( bg_t( 'kötelező' ) ) . '">*</abbr></label></p>';
 			}
 
 			public function validate_fields() {
 				if ( empty( $_POST['bg_sp_accept'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- a WooCommerce pénztár ellenőrzi
-					wc_add_notice( 'A bankkártyás fizetéshez el kell fogadnod a SimplePay adattovábbítási nyilatkozatot.', 'error' );
+					wc_add_notice( bg_t( 'A bankkártyás fizetéshez el kell fogadnod a SimplePay adattovábbítási nyilatkozatot.' ), 'error' );
 					return false;
 				}
 				return true;
@@ -228,7 +228,7 @@ add_filter( 'woocommerce_payment_gateways', function ( $gateways ) {
 				$order = wc_get_order( $order_id );
 				$total = (int) round( (float) $order->get_total() );
 				if ( $total <= 0 ) {
-					wc_add_notice( 'Nulla összegű rendelést nem lehet bankkártyával fizetni.', 'error' );
+					wc_add_notice( bg_t( 'Nulla összegű rendelést nem lehet bankkártyával fizetni.' ), 'error' );
 					return array( 'result' => 'failure' );
 				}
 				$mode    = bg_sp_settings()['twostep'];
@@ -257,7 +257,7 @@ add_filter( 'woocommerce_payment_gateways', function ( $gateways ) {
 						'orderRef'      => $ref,
 						'currency'      => 'HUF',
 						'customerEmail' => $order->get_billing_email(),
-						'language'      => 'HU',
+						'language'      => 'en' === bg_order_lang( $order ) ? 'EN' : 'HU',
 						'methods'       => array( 'CARD' ),
 						'total'         => $total,
 						'timeout'       => wp_date( 'c', time() + 30 * MINUTE_IN_SECONDS ),
@@ -277,7 +277,7 @@ add_filter( 'woocommerce_payment_gateways', function ( $gateways ) {
 				}
 				if ( ! $r['ok'] || empty( $r['data']['paymentUrl'] ) ) {
 					$order->add_order_note( 'SimplePay indítás sikertelen: ' . $r['error'] );
-					wc_add_notice( 'A bankkártyás fizetést most nem sikerült elindítani. Kérjük, próbáld újra pár perc múlva, vagy válassz másik fizetési módot.', 'error' );
+					wc_add_notice( bg_t( 'A bankkártyás fizetést most nem sikerült elindítani. Kérjük, próbáld újra pár perc múlva, vagy válassz másik fizetési módot.' ), 'error' );
 					return array( 'result' => 'failure' );
 				}
 				$order->update_meta_data( '_bg_sp_try', $try );
@@ -344,7 +344,7 @@ add_action( 'woocommerce_api_bg_simplepay_back', function () {
 	$json = base64_decode( $r, true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
 	$data = $json ? json_decode( $json, true ) : null;
 	if ( ! is_array( $data ) || ! bg_sp_check( $json, $s ) ) {
-		wc_add_notice( 'Érvénytelen visszatérés a fizetőoldalról.', 'error' );
+		wc_add_notice( bg_t( 'Érvénytelen visszatérés a fizetőoldalról.' ), 'error' );
 		wp_safe_redirect( wc_get_checkout_url() );
 		exit;
 	}
@@ -352,7 +352,7 @@ add_action( 'woocommerce_api_bg_simplepay_back', function () {
 	$tid   = (string) ( $data['t'] ?? '' );
 	$event = (string) ( $data['e'] ?? '' );
 	if ( ! $order ) {
-		wc_add_notice( 'A rendelés nem található. SimplePay tranzakcióazonosító: ' . esc_html( $tid ), 'error' );
+		wc_add_notice( bg_t( 'A rendelés nem található.' ) . ' ' . bg_t( 'SimplePay tranzakcióazonosító:' ) . ' ' . esc_html( $tid ), 'error' );
 		wp_safe_redirect( wc_get_checkout_url() );
 		exit;
 	}
@@ -368,17 +368,18 @@ add_action( 'woocommerce_api_bg_simplepay_back', function () {
 		exit;
 	}
 
+	$tid_line = '<br>' . esc_html( bg_t( 'SimplePay tranzakcióazonosító:' ) ) . ' ' . esc_html( $tid ) . '<br>';
 	$messages = array(
-		'FAIL'    => '<strong>Sikertelen tranzakció.</strong><br>SimplePay tranzakcióazonosító: ' . esc_html( $tid ) . '<br>Kérjük, ellenőrizd a tranzakció során megadott adatok helyességét. Amennyiben minden adatot helyesen adtál meg, a visszautasítás okának kivizsgálása érdekében kérjük, lépj kapcsolatba a kártyakibocsátó bankoddal.',
-		'CANCEL'  => '<strong>Megszakított fizetés.</strong><br>SimplePay tranzakcióazonosító: ' . esc_html( $tid ) . '<br>Megszakítottad a fizetést, vagy lejárt a fizetésre rendelkezésre álló idő. A rendelésed nem lett kifizetve, a kártyádról nem vontunk le összeget.',
-		'TIMEOUT' => '<strong>Időtúllépés.</strong><br>SimplePay tranzakcióazonosító: ' . esc_html( $tid ) . '<br>Túllépted a tranzakció elindításának lehetséges maximális idejét. A kártyádról nem vontunk le összeget.',
+		'FAIL'    => '<strong>' . bg_t( 'Sikertelen tranzakció.' ) . '</strong>' . $tid_line . bg_t( 'Kérjük, ellenőrizd a tranzakció során megadott adatok helyességét. Amennyiben minden adatot helyesen adtál meg, a visszautasítás okának kivizsgálása érdekében kérjük, lépj kapcsolatba a kártyakibocsátó bankoddal.' ),
+		'CANCEL'  => '<strong>' . bg_t( 'Megszakított fizetés.' ) . '</strong>' . $tid_line . bg_t( 'Megszakítottad a fizetést, vagy lejárt a fizetésre rendelkezésre álló idő. A rendelésed nem lett kifizetve, a kártyádról nem vontunk le összeget.' ),
+		'TIMEOUT' => '<strong>' . bg_t( 'Időtúllépés.' ) . '</strong>' . $tid_line . bg_t( 'Túllépted a tranzakció elindításának lehetséges maximális idejét. A kártyádról nem vontunk le összeget.' ),
 	);
 	$msg = $messages[ $event ] ?? $messages['FAIL'];
 	$order->add_order_note( 'SimplePay: ' . $event . ' (' . $tid . ').' );
 	if ( 'FAIL' === $event && $order->has_status( 'pending' ) ) {
 		$order->update_status( 'failed', 'SimplePay: sikertelen fizetés (' . $tid . ').' );
 	}
-	wc_add_notice( $msg . '<br>A rendelést újra kifizetheted, vagy választhatsz másik fizetési módot.', 'FAIL' === $event ? 'error' : 'notice' );
+	wc_add_notice( $msg . '<br>' . bg_t( 'A rendelést újra kifizetheted, vagy választhatsz másik fizetési módot.' ), 'FAIL' === $event ? 'error' : 'notice' );
 	wp_safe_redirect( $order->get_checkout_payment_url() );
 	exit;
 } );
@@ -390,9 +391,9 @@ add_action( 'woocommerce_before_thankyou', function ( $order_id ) {
 		return;
 	}
 	$state = $order->get_meta( '_bg_sp_state' );
-	echo '<div class="woocommerce-message bg-sp-result" role="status"><strong>Sikeres tranzakció.</strong><br>SimplePay tranzakcióazonosító: ' . esc_html( $order->get_meta( '_bg_sp_tid' ) );
+	echo '<div class="woocommerce-message bg-sp-result" role="status"><strong>' . esc_html( bg_t( 'Sikeres tranzakció.' ) ) . '</strong><br>' . esc_html( bg_t( 'SimplePay tranzakcióazonosító:' ) ) . ' ' . esc_html( $order->get_meta( '_bg_sp_tid' ) );
 	if ( 'authorized' === $state || 'yes' === $order->get_meta( '_bg_sp_twostep' ) ) {
-		echo '<br>A rendelés összegét a bankod zárolta. A tőkehúsok lemérése után a tényleges végösszeget terheljük, legfeljebb a zárolt összeget; a különbözet zárolása feloldódik.';
+		echo '<br>' . esc_html( bg_t( 'A rendelés összegét a bankod zárolta. A tőkehúsok lemérése után a tényleges végösszeget terheljük, legfeljebb a zárolt összeget; a különbözet zárolása feloldódik.' ) );
 	}
 	echo '</div>';
 } );

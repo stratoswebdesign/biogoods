@@ -31,11 +31,14 @@ function bg_redirect_map() {
 	);
 }
 
+/* A home_url az angol kérésnél angol címet ad. */
 add_action( 'template_redirect', function () {
 	$path = wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/', PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 	$path = '/' . trim( strtolower( (string) $path ), '/' );
-	// angol nyelvű régi címek (/en/...) a magyar megfelelőre
-	if ( 0 === strpos( $path, '/en/' ) || '/en' === $path ) {
+	// A régi oldalnak is volt angol változata (/en/order, /en/terulet …): az új angol oldalra, vagy ha az angol
+	// webshop ki van kapcsolva, a magyar megfelelőre.
+	$en = '/en' === $path || 0 === strpos( $path, '/en/' );
+	if ( $en ) {
 		$path = substr( $path, 3 ) ?: '/';
 	}
 	$map    = bg_redirect_map();
@@ -43,8 +46,8 @@ add_action( 'template_redirect', function () {
 	if ( ! $target && 0 === strpos( $path, '/order/' ) ) {
 		$target = '/termekek/'; // ismeretlen régi rendelési cím
 	}
-	if ( ! $target && '/' !== $path && is_404() && 0 === strpos( $path, '/en' ) ) {
-		$target = '/';
+	if ( ! $target && $en && ! bg_en_enabled() ) {
+		$target = BG_I18n::hu_path( trailingslashit( $path ) );
 	}
 	if ( $target ) {
 		wp_safe_redirect( home_url( $target ), 301, 'Bio-Goods' );

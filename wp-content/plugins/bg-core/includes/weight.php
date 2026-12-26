@@ -285,7 +285,7 @@ add_action( 'woocommerce_review_order_before_payment', function () {
 	}
 	foreach ( WC()->cart->get_cart() as $ci ) {
 		if ( bg_is_weighted( $ci['product_id'] ) ) {
-			echo '<p class="bg-weight-note" style="font-size:14px;margin:12px 0">A tőkehúsok ára a lemért súly szerint kis mértékben eltérhet: a végösszeget a kiszerelés tényleges súlya alapján, a feltüntetett kilóárral számoljuk.</p>';
+			echo '<p class="bg-weight-note" style="font-size:14px;margin:12px 0">' . esc_html( bg_t( 'A tőkehúsok ára a lemért súly szerint kis mértékben eltérhet: a végösszeget a kiszerelés tényleges súlya alapján, a feltüntetett kilóárral számoljuk.' ) ) . '</p>';
 			return;
 		}
 	}

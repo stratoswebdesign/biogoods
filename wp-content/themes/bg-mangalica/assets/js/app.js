@@ -299,6 +299,16 @@
     const txt = esc(BG.notice).replace(/(?:\+36|06)[ \-/]?\d{1,2}[ \-/]?\d{3}[ \-/]?\d{3,4}/g, (m) => '<a href="tel:' + m.replace(/[^\d+]/g, '').replace(/^06/, '+36') + '">' + m + '</a>');
     return '<div class="notice-bar" role="region" aria-label="Értesítés"><div class="wrap">' + txt + '</div></div>';
   }
+  // Nyelvváltó: ugyanaz az oldal a másik nyelven (a szerver adja a címeket, a szűrő- és azonosító-paraméterek megmaradnak)
+  function langHTML() {
+    const cfg = window.BG_WP_CFG || {};
+    if (!cfg.alt) return '';
+    const keep = new URLSearchParams();
+    ['kategoria', 'alkalom', 'id', 'v'].forEach((k) => { if (params.get(k)) keep.set(k, params.get(k)); });
+    const qs = keep.toString();
+    return '<div class="lang-switch">' + [['hu', 'HU', 'Magyar'], ['en', 'EN', 'English']].map(([k, t, full]) =>
+      '<a href="' + esc(cfg.alt[k] + (qs ? '?' + qs : '')) + '" hreflang="' + k + '" lang="' + k + '" title="' + full + '" aria-label="' + full + '"' + (cfg.lang === k ? ' aria-current="true"' : '') + '>' + t + '</a>').join('') + '</div>';
+  }
   function renderChrome() {
     const nav = document.body.getAttribute('data-nav') || '';
     const navItems = [['termekek', 'Webshop', 'termekek.html'], ['cegeknek', 'Cégeknek', 'cegeknek.html'], ['ajandek', 'Ajándékcsomagok', 'termekek.html?kategoria=ajandek'], ['gazdasag', 'A mangalica útja', 'a-gazdasag.html'], ['receptek', 'Receptek', 'receptek.html'], ['kapcsolat', 'Kapcsolat', 'kapcsolat.html']];
@@ -312,13 +322,13 @@
       '<button class="icon-btn menu-btn" type="button" aria-label="Menü" aria-expanded="false" id="menu-btn">' + ICON.menu + '</button>' +
       '<a class="brand" href="' + url('index.html') + '" aria-label="Bio-Goods Mangalica – főoldal"><img src="' + url('assets/img/site/logo.png') + '" alt="Bio-Goods Mangalica"></a>' +
       '<nav class="mainnav" aria-label="Főmenü">' + navHTML + '</nav>' +
-      '<div class="header-tools">' +
+      '<div class="header-tools">' + langHTML() +
       '<button class="icon-btn" type="button" aria-label="Keresés" id="search-btn" aria-expanded="false">' + ICON.search + '</button>' +
       '<a class="icon-btn" href="' + url('fiokom.html') + '" aria-label="Fiókom">' + ICON.user + '</a>' +
       '<button class="cart-btn" type="button" id="cart-btn" aria-label="Kosár megnyitása">' + ICON.cart + '<span class="label">Kosár · </span><span id="cart-sum">' + ft(cartTotal()) + '</span><span class="count" id="cart-count">' + cartCount() + '</span></button>' +
       '</div></div>' +
       '<div class="searchbar" id="searchbar"><div class="wrap"><form action="' + url('termekek.html') + '" role="search"><label class="sr-only" for="hq">Keresés a termékek között</label><input id="hq" name="q" type="search" placeholder="Mit keresel? pl. tarja, kolbász, zsír"><button class="btn btn-gold btn-sm" type="submit">Keresés</button></form></div></div>' +
-      '<nav class="mobile-nav" id="mobile-nav" aria-label="Mobil menü">' + navHTML + '<a href="' + url('szallitas.html') + '">Szállítás</a><a href="' + url('fiokom.html') + '">Fiókom</a></nav>' +
+      '<nav class="mobile-nav" id="mobile-nav" aria-label="Mobil menü">' + navHTML + '<a href="' + url('szallitas.html') + '">Szállítás</a><a href="' + url('fiokom.html') + '">Fiókom</a>' + langHTML() + '</nav>' +
       '</header>';
     document.body.prepend(head);
 

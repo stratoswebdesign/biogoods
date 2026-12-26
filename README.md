@@ -21,6 +21,8 @@ Ez a `wordpress` ág az éles webshop kódja. A `main` ág a jóváhagyott demó
   - `legal.php` – jogi oldalak (ÁSZF, adatkezelés, sütik) a `data/legal/*.html`-ből (telepítő 5. gomb, illetve `wp bg setup`), online elállási funkció („Elállás a szerződéstől” oldal, `[bg_elallas]`, átvételi elismervény e-mailben, WooCommerce → Elállási nyilatkozatok), SimplePay adattovábbítási nyilatkozat a fizetési módnál
   - `simplepay.php` – SimplePay API v2 bankkártyás fizetés (`bg_simplepay`): indítás, visszatérés a SimplePay által előírt üzenetekkel, IPN (`/?wc-api=bg_simplepay_ipn`), visszatérítés; súly szerint számolt terméknél kétlépcsős fizetés (zárolás, terhelés „Teljesítve” állapotra állításkor, lemondáskor feloldás). Kulcsok: WooCommerce → Beállítások → Fizetések → SimplePay bankkártya.
   - `tracking.php` – GA4/Ads/Meta előzetes blokkolással: a címkék csak a sütisávban adott kategóriánkénti (statisztika/marketing) hozzájárulás után töltődnek be
+  - `i18n.php` – **angol webshop az `/en/` címek alatt**: ugyanazok a termékek, árak és rendelések, angol megjelenítéssel. `bg_t( 'magyar szöveg' )` a `data/en/*.json` szótárakból és az adminban beírt fordításokból (`bg_en_custom`); címek: `data/en/slugs.json`; jogi oldalak: `data/legal/en/`. A rendelés `_bg_lang` metája szerint a vásárló angol, az iroda magyar leveleket kap. Kikapcsolható (`bg_en_enabled`)
+  - `admin-en.php` – Bolt adatai → Angol fordítások: a még lefordítatlan termékszövegek listája és az angol webshop kapcsolója
   - `cli.php` – `wp bg setup`, `wp bg import-products`, `wp bg import-coupons`
 - `tools/` – a demó adatainak exportja (`export.js` → `bg-data.json`) és a böngészős tesztek (`smoke.py`, `e2e.py`)
 
@@ -30,6 +32,17 @@ Ez a `wordpress` ág az éles webshop kódja. A `main` ág a jóváhagyott demó
 - `_bg_unit` = a normál (nem akciós) ár szerinti kilóár. Akciónál a katalógus és a mérlegelés arányosítja (`bg_cw_unit()`).
 - Fotók: a webshop a sablon képeit mutatja, amíg a termék WooCommerce-képei az importáltak (`_bg_photo_base` ujjlenyomat). Ha az adminban képet cserélnek, onnantól a WooCommerce képei látszanak mindenhol.
 - Szünnapok (`bg_pickup_closed`): a házhozszállításra és az átvételre is érvényesek. Értesítősáv: `bg_notice` opció.
+
+### Az angol felület újragenerálása
+
+Az `assets/js/app.en.js` és a `data.en.js` generált fájl, kézzel nem szerkesztendő. Az `app.js` vagy a `data.js` módosítása után:
+
+```
+npm i --no-save acorn acorn-walk
+node tools/build-en.js          # --check: csak ellenőriz
+```
+
+Ha új magyar szöveg került a fájlokba, a program kiírja; a fordítás helye `tools/en/app.json` (szövegek), `tools/en/app-patches.js` (kódrészletek), illetve `data/en/content.json`. Az angol oldalak sablonjai: `demo-pages/en/`, ezeket a magyar oldal módosításakor kézzel kell követni.
 
 ## Telepítés (Kinsta)
 

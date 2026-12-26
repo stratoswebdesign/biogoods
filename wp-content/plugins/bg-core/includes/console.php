@@ -40,6 +40,7 @@ function bg_con_pages() {
 		'bg-st-vat'       => array( 'ÁFA bontás', 'view_woocommerce_reports', 'bg_st_vat' ),
 		'bg-customers'    => array( 'Vásárlók', 'edit_shop_orders', 'bg_con_customers' ),
 		'bg-shop'         => array( 'Bolt adatai', 'edit_shop_orders', 'bg_con_shop' ),
+		'bg-en'           => array( 'Angol fordítások', 'edit_products', 'bg_con_en' ),
 		'bg-export'       => array( 'Export', 'edit_shop_orders', 'bg_con_export' ),
 		'bg-news'         => array( 'Újdonságok', 'read', 'bg_con_news' ),
 		'bg-help'         => array( 'Ügyfélszolgálat', 'read', 'bg_con_help' ),
@@ -101,6 +102,7 @@ function bg_con_nav() {
 		) ),
 		array( 'Bolt adatai', 'store', array(
 			array( 'Általános és értesítősáv', $a( 'bg-shop' ), 'edit_shop_orders', 'page:bg-shop' ),
+			array( 'Angol fordítások', $a( 'bg-en' ), 'edit_products', 'page:bg-en' ),
 			array( 'Bolt és cím (WooCommerce)', admin_url( 'admin.php?page=wc-settings' ), 'manage_woocommerce', array( 'screen:woocommerce_page_wc-settings' ) ),
 			array( 'E-mail értesítések', admin_url( 'admin.php?page=wc-settings&tab=email' ), 'manage_woocommerce', '' ),
 			array( 'Médiatár', admin_url( 'upload.php' ), 'upload_files', array( 'screen:upload' ) ),
@@ -1195,7 +1197,7 @@ function bg_con_shop() {
 		'Időzóna'             => wp_timezone_string(),
 		'Pénznem'             => get_woocommerce_currency() . ' (' . html_entity_decode( get_woocommerce_currency_symbol() ) . ')',
 		'Rendelési határidő'  => 'a kiszállítás előtti napon ' . BG_Delivery::cutoff_hour() . ':00',
-		'Nyelv'               => 'magyar',
+		'Nyelv'               => bg_en_enabled() ? 'magyar, angol (/en/)' : 'magyar',
 	);
 	$pick = function_exists( 'bg_pickup_info' ) ? bg_pickup_info() : array();
 	bg_con_head( 'Bolt adatai', 'A webshop alapadatai egy helyen. Módosítani a jobb oldali hivatkozásokon lehet.', '', true );
@@ -1244,6 +1246,11 @@ function bg_con_shop() {
 
 function bg_con_news() {
 	$news = array(
+		array( '2026. 12. 26.', 'Angol nyelvű webshop', array(
+			'A webshop angolul is működik: a fejlécben a HU | EN váltóval, illetve a cím végén a /en/ résszel nyílik meg. A termékek, az árak, a készlet és a rendelések közösek.',
+			'Az angolul rendelő vásárló angol leveleket kap. Az iroda levelei és a rendelések magyarok maradnak, a rendelésnél külön jelezzük, ha a vásárló angolul rendelt.',
+			'Új termék vagy új értesítősáv után nézzétek meg a Bolt adatai → Angol fordítások oldalt: ott látszik, minek nincs még angol szövege, és rögtön be is írható.',
+		) ),
 		array( '2026. 12. 24.', 'Rendelési levelek feladója', array(
 			'Előkészítve: a levélküldés beállítása után a webshop levelei a rendeles@bgmangalica.hu címről mennek. Ha a vevő válaszol, a levele a mangalica@bio-goods.hu postafiókba érkezik.',
 		) ),

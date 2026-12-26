@@ -13,6 +13,7 @@
   var purl = C.purl || {};
   ((window.BG && window.BG.products) || []).forEach(function (p) { if (p.url) purl[p.id] = p.url; });
   var map = C.pages || {};
+  var T = C.t || {}; // feliratok az oldal nyelvén (functions.php)
 
   function route(p) {
     p = String(p || '');
@@ -63,7 +64,7 @@
     busy = true;
     var label = a.textContent;
     a.setAttribute('aria-busy', 'true');
-    a.textContent = 'Pénztár betöltése…';
+    a.textContent = T.loading;
     var cart = [];
     try { cart = JSON.parse(localStorage.getItem('bg_cart')) || []; } catch (err) { cart = []; }
     var town = null;
@@ -76,29 +77,30 @@
     var prods = {};
     ((window.BG && window.BG.products) || []).forEach(function (p) { prods[p.id] = p; });
     var miss = cart.filter(function (i) { var p = prods[i.id]; return p && p.opts && p.opts.length && p.opts.indexOf(i.opt) < 0; })
-      .map(function (i) { return prods[i.id].name + ' – ' + (prods[i.id].optq || 'Hogyan kéred?'); });
-    var stop = miss.length ? 'Válaszd ki a kosárban: ' + miss.join('; ') + '.' : (mode !== 'pickup' && !town ? 'Add meg az irányítószámodat vagy a településedet a kosárban.' : '');
+      .map(function (i) { return prods[i.id].name + ' – ' + (prods[i.id].optq || T.how); });
+    var stop = miss.length ? T.choose + ' ' + miss.join('; ') + '.' : (mode !== 'pickup' && !town ? T.zip : '');
     if (stop) {
       busy = false;
       a.removeAttribute('aria-busy');
       a.textContent = label;
       alert(stop);
-      if (!/\/kosar\/?$/.test(location.pathname)) location.href = route('kosar.html');
+      var cartUrl = route('kosar.html');
+      if (new URL(cartUrl, location.href).pathname !== location.pathname) location.href = cartUrl;
       return;
     }
-    fetch(C.ajax + '?action=bg_sync_cart', {
+    fetch(C.ajax + (C.ajax.indexOf('?') < 0 ? '?' : '&') + 'action=bg_sync_cart', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ items: cart, town: town, mode: mode, day: day })
     }).then(function (r) { return r.json(); }).then(function (res) {
       if (res && res.success && res.data && res.data.checkout) { location.href = res.data.checkout; return; }
-      throw new Error((res && res.data && res.data.message) || 'Hiba');
+      throw new Error((res && res.data && res.data.message) || T.error);
     }).catch(function (err) {
       busy = false;
       a.removeAttribute('aria-busy');
       a.textContent = label;
-      alert('A pénztár most nem tölthető be (' + err.message + '). Kérjük, próbáld újra.');
+      alert(T.fail.replace('%s', err.message));
     });
   }, true); // elfogó fázis: a felület többi kattintáskezelője előtt fusson
 })();

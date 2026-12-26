@@ -17,19 +17,19 @@ function bg_product_options( $product_id ) {
 function bg_product_options_label( $product_id ) {
 	$q = trim( (string) get_post_meta( $product_id, '_bg_options_q', true ) );
 	if ( '' !== $q ) {
-		return $q;
+		return bg_t( $q );
 	}
 	$all = implode( ' ', bg_product_options( $product_id ) );
 	if ( false !== mb_stripos( $all, 'bőr' ) ) {
-		return 'Bőr nélkül kéred?';
+		return bg_t( 'Bőr nélkül kéred?' );
 	}
 	if ( false !== mb_stripos( $all, 'darabol' ) ) {
-		return 'Darabolva kéred?';
+		return bg_t( 'Darabolva kéred?' );
 	}
 	if ( false !== mb_stripos( $all, 'szelet' ) ) {
-		return 'Szeletelve kéred?';
+		return bg_t( 'Szeletelve kéred?' );
 	}
-	return 'Hogyan kéred?';
+	return bg_t( 'Hogyan kéred?' );
 }
 
 /* Termékszerkesztő: a választható kivitel (kötelező választás a webshopban). */
@@ -95,12 +95,12 @@ function bg_same_origin_request() {
 
 function bg_ajax_sync_cart() {
 	if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! bg_same_origin_request() ) {
-		wp_send_json_error( array( 'message' => 'Érvénytelen kérés.' ), 403 );
+		wp_send_json_error( array( 'message' => bg_t( 'Érvénytelen kérés.' ) ), 403 );
 	}
 	$raw  = file_get_contents( 'php://input', false, null, 0, 65536 );
 	$body = json_decode( (string) $raw, true );
 	if ( ! is_array( $body ) || empty( $body['items'] ) || ! is_array( $body['items'] ) || count( $body['items'] ) > 80 ) {
-		wp_send_json_error( array( 'message' => 'Üres vagy hibás kosár.' ), 400 );
+		wp_send_json_error( array( 'message' => bg_t( 'Üres vagy hibás kosár.' ) ), 400 );
 	}
 
 	if ( ! WC()->cart ) {
@@ -147,11 +147,11 @@ function bg_ajax_sync_cart() {
 	}
 
 	if ( $missing ) {
-		wp_send_json_error( array( 'message' => 'Válaszd ki a kosárban: ' . implode( '; ', $missing ) . '.', 'missing' => $missing ), 400 );
+		wp_send_json_error( array( 'message' => bg_t( 'Válaszd ki a kosárban:' ) . ' ' . implode( '; ', $missing ) . '.', 'missing' => $missing ), 400 );
 	}
 	// Házhozszállításnál a település (irányítószám) kötelező.
 	if ( ( $body['mode'] ?? 'ship' ) !== 'pickup' && ! BG_Delivery::town( sanitize_text_field( $body['town'] ?? '' ) ) ) {
-		wp_send_json_error( array( 'message' => 'Add meg az irányítószámodat vagy a településedet a kosárban.', 'town' => true ), 400 );
+		wp_send_json_error( array( 'message' => bg_t( 'Add meg az irányítószámodat vagy a településedet a kosárban.' ), 'town' => true ), 400 );
 	}
 
 	// település és nap: a pénztár előtölti, de ott újra ellenőrizzük
@@ -184,7 +184,7 @@ add_action( 'wp_ajax_nopriv_bg_sync_cart', 'bg_ajax_sync_cart' );
 /* A választott kivitel megjelenik a kosárban, a pénztárban, a rendelésben és az e-mailekben. */
 add_filter( 'woocommerce_get_item_data', function ( $data, $cart_item ) {
 	if ( ! empty( $cart_item['bg_opt'] ) ) {
-		$data[] = array( 'key' => 'Kivitel', 'value' => esc_html( $cart_item['bg_opt'] ) );
+		$data[] = array( 'key' => bg_t( 'Kivitel' ), 'value' => esc_html( bg_t( $cart_item['bg_opt'] ) ) );
 	}
 	return $data;
 }, 10, 2 );

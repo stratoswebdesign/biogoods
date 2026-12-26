@@ -102,7 +102,7 @@ function bg_tracking_cart_items() {
 		$price   = (float) wc_get_price_including_tax( $p );
 		$items[] = array(
 			'item_id'   => $p->get_slug(),
-			'item_name' => $p->get_name(),
+			'item_name' => $p->get_name( 'edit' ), // a mérésben mindkét nyelvről egy terméknév
 			'price'     => $price,
 			'quantity'  => (int) $ci['quantity'],
 		);

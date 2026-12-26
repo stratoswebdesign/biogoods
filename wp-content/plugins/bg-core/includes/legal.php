@@ -79,19 +79,27 @@ function bg_legal_install() {
 
 /* Pénztár: az ÁSZF-jelölőnégyzet szövege az adatkezelési tájékoztatóval együtt. */
 add_filter( 'woocommerce_get_terms_and_conditions_checkbox_text', function () {
+	if ( bg_is_en() ) {
+		return 'I have read and accept the [terms] and I have read the <a href="' . esc_url( home_url( '/adatkezeles/' ) ) . '" target="_blank">privacy notice</a>.';
+	}
 	return 'Elolvastam és elfogadom az [terms], valamint megismertem az <a href="' . esc_url( home_url( '/adatkezeles/' ) ) . '" target="_blank">adatkezelési tájékoztatót</a>.';
 } );
 add_filter( 'woocommerce_get_privacy_policy_text', function ( $text, $type ) {
 	if ( 'checkout' === $type ) {
-		return 'A rendelés teljesítéséhez szükséges adataidat az [privacy_policy] szerint kezeljük.';
+		return bg_t( 'A rendelés teljesítéséhez szükséges adataidat az [privacy_policy] szerint kezeljük.' );
 	}
 	return $text;
 }, 10, 2 );
 
 /* SimplePay: az adattovábbítási nyilatkozat a fizetési mód leírásában (a SimplePay elfogadási feltétele). */
 add_filter( 'woocommerce_gateway_description', function ( $desc, $gateway_id ) {
-	if ( false === stripos( (string) $gateway_id, 'simple' ) || false !== stripos( (string) $desc, 'adatfeldolgozó' ) ) {
+	if ( false === stripos( (string) $gateway_id, 'simple' ) || false !== stripos( (string) $desc, 'adatfeldolgozó' ) || false !== stripos( (string) $desc, 'data processor' ) ) {
 		return $desc;
+	}
+	if ( bg_is_en() ) {
+		return $desc . '<p class="bg-sp-note" style="font-size:13px;margin-top:8px">I acknowledge that the following personal data stored in the user database of ' .
+			esc_html( wp_parse_url( home_url(), PHP_URL_HOST ) ) . ' by the data controller Selyemgubó Szociális Szövetkezet (3715 Gesztely, Aradi utca 22., Hungary) will be transferred to SimplePay Zrt. as data processor: name, e-mail address, phone number, billing address, order ID and order total. ' .
+			'The nature and purpose of the data processing activity performed by the data processor can be found in the SimplePay Privacy Policy: <a href="https://simplepay.hu/vasarlo-aszf/" target="_blank" rel="noopener">simplepay.hu/vasarlo-aszf</a></p>';
 	}
 	$text = 'Tudomásul veszem, hogy a Selyemgubó Szociális Szövetkezet (3715 Gesztely, Aradi utca 22.) adatkezelő által a ' .
 		esc_html( wp_parse_url( home_url(), PHP_URL_HOST ) ) . ' felhasználói adatbázisában tárolt alábbi személyes adataim átadásra kerülnek a SimplePay Zrt., mint adatfeldolgozó részére: név, e-mail-cím, telefonszám, számlázási cím, a rendelés azonosítója és összege. ' .
@@ -133,7 +141,7 @@ add_filter( 'woocommerce_my_account_my_orders_actions', function ( $actions, $or
 	if ( $created && ( time() - $created->getTimestamp() ) < 30 * DAY_IN_SECONDS && ! $order->has_status( array( 'cancelled', 'refunded', 'failed' ) ) ) {
 		$actions['bg_withdraw'] = array(
 			'url'  => bg_withdrawal_url( $order->get_order_number() ),
-			'name' => 'Elállás a szerződéstől',
+			'name' => bg_t( 'Elállás a szerződéstől' ),
 		);
 	}
 	return $actions;
@@ -162,15 +170,15 @@ function bg_withdrawal_shop_recipients() {
 /** Az elállási nyilatkozat szöveges összefoglalója (e-mailhez és a rendelési megjegyzéshez). */
 function bg_withdrawal_summary( $d ) {
 	$lines   = array();
-	$lines[] = 'Nyilatkozat: elállok a szerződéstől.';
-	$lines[] = 'Név: ' . $d['name'];
-	$lines[] = 'Rendelésszám: ' . $d['order'];
-	$lines[] = 'E-mail-cím (a visszaigazoláshoz): ' . $d['email'];
-	$lines[] = 'Érintett termékek: ' . ( '' !== $d['items'] ? $d['items'] : 'a rendelés egésze' );
+	$lines[] = bg_t( 'Nyilatkozat: elállok a szerződéstől.' );
+	$lines[] = bg_t( 'Név:' ) . ' ' . $d['name'];
+	$lines[] = bg_t( 'Rendelésszám:' ) . ' ' . $d['order'];
+	$lines[] = bg_t( 'E-mail-cím (a visszaigazoláshoz):' ) . ' ' . $d['email'];
+	$lines[] = bg_t( 'Érintett termékek:' ) . ' ' . ( '' !== $d['items'] ? $d['items'] : bg_t( 'a rendelés egésze' ) );
 	if ( '' !== $d['note'] ) {
-		$lines[] = 'Megjegyzés: ' . $d['note'];
+		$lines[] = bg_t( 'Megjegyzés:' ) . ' ' . $d['note'];
 	}
-	$lines[] = 'Megküldés időpontja: ' . $d['time'];
+	$lines[] = bg_t( 'Megküldés időpontja:' ) . ' ' . $d['time'];
 	return implode( "\n", $lines );
 }
 
@@ -211,7 +219,13 @@ function bg_withdrawal_handle() {
 	$now       = new DateTimeImmutable( 'now', wp_timezone() );
 	$d['time'] = $now->format( 'Y. m. d. H:i:s' ) . ' (' . wp_timezone_string() . ')';
 	$order     = bg_withdrawal_find_order( $d['order'], $d['email'] );
-	$summary   = bg_withdrawal_summary( $d );
+	$mine      = bg_withdrawal_summary( $d ); // a vásárló nyelvén
+	$summary   = BG_I18n::in( 'hu', function () use ( $d ) {
+		return bg_withdrawal_summary( $d );
+	} );
+	if ( bg_is_en() ) {
+		$summary .= "\nNyelv: angol (az elismervényt angolul kapta)";
+	}
 
 	$post_id = wp_insert_post(
 		array(
@@ -223,6 +237,9 @@ function bg_withdrawal_handle() {
 	);
 	if ( $post_id && ! is_wp_error( $post_id ) ) {
 		update_post_meta( $post_id, '_bg_order_id', $order ? $order->get_id() : 0 );
+		if ( bg_is_en() ) {
+			update_post_meta( $post_id, '_bg_summary_en', wp_slash( $mine ) );
+		}
 		update_post_meta( $post_id, '_bg_received', $now->format( DATE_ATOM ) );
 	}
 	if ( $order ) {
@@ -237,7 +254,12 @@ function bg_withdrawal_handle() {
 	$body = "Kedves {$d['name']}!\n\nMegkaptuk az elállási nyilatkozatodat. Ez az e-mail az átvételi elismervény, amely tartalmazza a nyilatkozatod tartalmát, valamint a megküldés napját és időpontját.\n\n" .
 		$summary . "\n\nA vételárat az elállás kézhezvételétől számított 14 napon belül, az eredeti fizetési móddal térítjük vissza, az Általános Szerződési Feltételek 9–10. pontja szerint. Ha az áru visszaküldésével kapcsolatban teendőd van, rövidesen felvesszük veled a kapcsolatot.\n\n" .
 		"Üdvözlettel:\n{$shop}\nSelyemgubó Szociális Szövetkezet · 3715 Gesztely, Aradi utca 22.\n" . home_url( '/' );
-	wp_mail( $d['email'], 'Elállási nyilatkozatod megérkezett – #' . $d['order'], $body, $headers );
+	if ( bg_is_en() ) {
+		$body = "Dear {$d['name']},\n\nWe have received your withdrawal statement. This e-mail is your acknowledgement of receipt. It contains the content of your statement and the date and time it was sent.\n\n" .
+			$mine . "\n\nWe will refund the purchase price within 14 days of receiving your withdrawal, using the original payment method, in accordance with sections 9–10 of the Terms and Conditions. If there is anything you need to do about returning the goods, we will contact you shortly.\n\n" .
+			"Kind regards,\n{$shop}\nSelyemgubó Szociális Szövetkezet · 3715 Gesztely, Aradi utca 22., Hungary\n" . home_url( '/' );
+	}
+	wp_mail( $d['email'], bg_t( 'Elállási nyilatkozatod megérkezett' ) . ' – #' . $d['order'], $body, $headers );
 	// Értesítés a boltnak
 	$admin = "Elállási nyilatkozat érkezett a webshopon keresztül.\n\n" . $summary . "\n\n" .
 		( $order ? 'Rendelés: ' . $order->get_edit_order_url() : 'A rendelésszám és az e-mail-cím nem egyezett meglévő rendeléssel – kézzel kell azonosítani. A nyilatkozat ettől még érvényesen megérkezett.' ) .
@@ -262,7 +284,7 @@ add_shortcode( 'bg_elallas', function () {
 			preg_match( '/E-mail-cím[^:]*: (.+)/u', $post->post_content, $m );
 			$ok = $m && hash_equals( substr( wp_hash( $id . '|' . trim( $m[1] ) ), 0, 16 ), sanitize_text_field( wp_unslash( $_GET['k'] ) ) );
 			if ( $ok ) {
-				return '<div class="receipt" role="status"><h2 style="margin-top:0">Megkaptuk az elállási nyilatkozatodat</h2><p>Az átvételi elismervényt elküldtük a megadott e-mail-címre. A nyilatkozat tartalma:</p><pre style="white-space:pre-wrap;font:inherit">' . esc_html( $post->post_content ) . '</pre></div>';
+				return '<div class="receipt" role="status"><h2 style="margin-top:0">' . esc_html( bg_t( 'Megkaptuk az elállási nyilatkozatodat' ) ) . '</h2><p>' . esc_html( bg_t( 'Az átvételi elismervényt elküldtük a megadott e-mail-címre. A nyilatkozat tartalma:' ) ) . '</p><pre style="white-space:pre-wrap;font:inherit">' . esc_html( ( bg_is_en() ? get_post_meta( $id, '_bg_summary_en', true ) : '' ) ?: $post->post_content ) . '</pre></div>';
 			}
 		}
 	}
@@ -275,20 +297,20 @@ add_shortcode( 'bg_elallas', function () {
 
 	$h  = '';
 	if ( 1 === $err ) {
-		$h .= '<p class="err" role="alert">Kérjük, add meg a neved, a rendelésszámot és egy érvényes e-mail-címet.</p>';
+		$h .= '<p class="err" role="alert">' . esc_html( bg_t( 'Kérjük, add meg a neved, a rendelésszámot és egy érvényes e-mail-címet.' ) ) . '</p>';
 	} elseif ( 2 === $err ) {
-		$h .= '<p class="err" role="alert">Túl sok beküldés érkezett erről a hálózatról. Kérjük, próbáld újra egy óra múlva, vagy írj nekünk e-mailben.</p>';
+		$h .= '<p class="err" role="alert">' . esc_html( bg_t( 'Túl sok beküldés érkezett erről a hálózatról. Kérjük, próbáld újra egy óra múlva, vagy írj nekünk e-mailben.' ) ) . '</p>';
 	}
 	$h .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-	$h .= '<input type="hidden" name="action" value="bg_withdraw">';
-	$h .= '<p style="margin:0"><strong>Nyilatkozat:</strong> elállok az alább megjelölt szerződéstől (rendeléstől).</p>';
-	$h .= '<label>Név *<input type="text" name="bg_name" required autocomplete="name" value="' . esc_attr( $name ) . '"></label>';
-	$h .= '<label>Rendelésszám *<input type="text" name="bg_order" required inputmode="numeric" placeholder="pl. 1234" value="' . esc_attr( $order ) . '"></label>';
-	$h .= '<label>E-mail-cím, ahová az elállás visszaigazolását kéred *<input type="email" name="bg_email" required autocomplete="email" value="' . esc_attr( $email ) . '"></label>';
-	$h .= '<label>Mely termékektől állsz el? <span style="font-weight:400">(Ha üresen hagyod, a teljes rendeléstől.)</span><textarea name="bg_items" rows="3"></textarea></label>';
-	$h .= '<label>Megjegyzés <span style="font-weight:400">(nem kötelező)</span><textarea name="bg_note" rows="2"></textarea></label>';
+	$h .= '<input type="hidden" name="action" value="bg_withdraw">' . ( bg_is_en() ? '<input type="hidden" name="lang" value="en">' : '' );
+	$h .= '<p style="margin:0"><strong>' . esc_html( bg_t( 'Nyilatkozat:' ) ) . '</strong> ' . esc_html( bg_t( 'elállok az alább megjelölt szerződéstől (rendeléstől).' ) ) . '</p>';
+	$h .= '<label>' . esc_html( bg_t( 'Név' ) ) . ' *<input type="text" name="bg_name" required autocomplete="name" value="' . esc_attr( $name ) . '"></label>';
+	$h .= '<label>' . esc_html( bg_t( 'Rendelésszám' ) ) . ' *<input type="text" name="bg_order" required inputmode="numeric" placeholder="' . esc_attr( bg_t( 'pl. 1234' ) ) . '" value="' . esc_attr( $order ) . '"></label>';
+	$h .= '<label>' . esc_html( bg_t( 'E-mail-cím, ahová az elállás visszaigazolását kéred' ) ) . ' *<input type="email" name="bg_email" required autocomplete="email" value="' . esc_attr( $email ) . '"></label>';
+	$h .= '<label>' . esc_html( bg_t( 'Mely termékektől állsz el?' ) ) . ' <span style="font-weight:400">' . esc_html( bg_t( '(Ha üresen hagyod, a teljes rendeléstől.)' ) ) . '</span><textarea name="bg_items" rows="3"></textarea></label>';
+	$h .= '<label>' . esc_html( bg_t( 'Megjegyzés' ) ) . ' <span style="font-weight:400">' . esc_html( bg_t( '(nem kötelező)' ) ) . '</span><textarea name="bg_note" rows="2"></textarea></label>';
 	$h .= '<label class="hp" aria-hidden="true">Weboldal<input type="text" name="bg_website" tabindex="-1" autocomplete="off"></label>';
-	$h .= '<button type="submit" class="btn btn-gold">Elállás megerősítése</button>';
+	$h .= '<button type="submit" class="btn btn-gold">' . esc_html( bg_t( 'Elállás megerősítése' ) ) . '</button>';
 	$h .= '</form>';
 	return $h;
 } );

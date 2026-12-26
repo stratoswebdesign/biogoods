@@ -15,7 +15,7 @@ if ( $bg_part ) {
 		// keresőknek és JavaScript nélkül: a termék alapadatai szerveroldalon is
 		$bg_prod = wc_get_product( get_queried_object_id() );
 		if ( $bg_prod ) {
-			echo '<noscript><div class="wrap section"><h1>' . esc_html( $bg_prod->get_name() ) . '</h1><p>' . esc_html( $bg_prod->get_short_description() ) . '</p><p><strong>' . wp_kses_post( $bg_prod->get_price_html() ) . '</strong></p><p>' . esc_html( get_post_meta( $bg_prod->get_id(), '_bg_ingr', true ) ) . '</p></div></noscript>';
+			echo '<noscript><div class="wrap section"><h1>' . esc_html( $bg_prod->get_name() ) . '</h1><p>' . esc_html( $bg_prod->get_short_description() ) . '</p><p><strong>' . wp_kses_post( $bg_prod->get_price_html() ) . '</strong></p><p>' . esc_html( bg_en_list( get_post_meta( $bg_prod->get_id(), '_bg_ingr', true ) ) ) . '</p></div></noscript>';
 		}
 	}
 } else {

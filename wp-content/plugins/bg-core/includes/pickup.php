@@ -17,10 +17,10 @@ const BG_PICKUP_DB = '0.5.0';
 
 function bg_pickup_info() {
 	return array(
-		'name'  => 'Személyes átvétel Gesztelyen',
+		'name'  => bg_t( 'Személyes átvétel Gesztelyen' ),
 		'addr'  => '3715 Gesztely, Aradi u. 22.',
-		'hours' => 'hétfőtől csütörtökig 7:00–15:00, pénteken 7:00–13:00',
-		'pay'   => 'készpénzzel, bankkártyával vagy ajándékkártyával',
+		'hours' => bg_t( 'hétfőtől csütörtökig 7:00–15:00, pénteken 7:00–13:00' ),
+		'pay'   => bg_t( 'készpénzzel, bankkártyával vagy ajándékkártyával' ),
 	);
 }
 
@@ -55,6 +55,9 @@ function bg_pickup_from_date( ?DateTimeImmutable $placed = null ) {
 /** 'december 10., csütörtöktől' – a hétköznap ragozva. */
 function bg_pickup_from_label( $ymd ) {
 	$d   = DateTimeImmutable::createFromFormat( '!Y-m-d', $ymd, new DateTimeZone( 'Europe/Budapest' ) );
+	if ( bg_is_en() ) {
+		return 'from ' . BG_Delivery::date_label( $ymd );
+	}
 	$abl = array( 1 => 'hétfőtől', 'keddtől', 'szerdától', 'csütörtöktől', 'péntektől', 'szombattól', 'vasárnaptól' );
 	$mon = array( '', 'január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december' );
 	return $mon[ (int) $d->format( 'n' ) ] . ' ' . $d->format( 'j' ) . '., ' . $abl[ (int) $d->format( 'N' ) ];
@@ -219,8 +222,8 @@ add_action( 'woocommerce_after_shipping_rate', function ( $method ) {
 	$i = bg_pickup_info();
 	echo '<small class="bg-pickup-note" style="display:block;margin:4px 0 0 24px;line-height:1.45">'
 		. esc_html( $i['addr'] ) . '<br>'
-		. 'Átvehető ' . esc_html( bg_pickup_from_label( bg_pickup_from_date() ) ) . '. Nyitvatartás: ' . esc_html( $i['hours'] ) . '.<br>'
-		. 'Nincs minimum, előre jelezni nem kell. Helyben ' . esc_html( $i['pay'] ) . ' is fizethetsz.'
+		. esc_html( bg_t( 'Átvehető' ) ) . ' ' . esc_html( bg_pickup_from_label( bg_pickup_from_date() ) ) . '. ' . esc_html( bg_t( 'Nyitvatartás:' ) ) . ' ' . esc_html( $i['hours'] ) . '.<br>'
+		. esc_html( sprintf( bg_t( 'Nincs minimum, előre jelezni nem kell. Helyben %s is fizethetsz.' ), $i['pay'] ) )
 		. '</small>';
 } );
 
@@ -297,5 +300,5 @@ add_filter( 'woocommerce_available_payment_gateways', function ( $gateways ) {
 /** Egy sor a rendeléshez: 'Személyes átvétel Gesztelyen: december 10., csütörtöktől'. */
 function bg_order_pickup_line( WC_Order $order ) {
 	$from = (string) $order->get_meta( '_bg_pickup_from' );
-	return 'Személyes átvétel Gesztelyen' . ( $from ? ': ' . bg_pickup_from_label( $from ) : '' );
+	return bg_t( 'Személyes átvétel Gesztelyen' ) . ( $from ? ': ' . bg_pickup_from_label( $from ) : '' );
 }

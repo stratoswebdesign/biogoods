@@ -72,3 +72,13 @@
   .wrap.bg-woo { padding-left: 18px; padding-right: 18px; }
 }
 .bg-woo .bg-hidden { display: none !important; }
+
+/* nyelvváltó: széles képernyőn a fejlécben, keskenyen a mobilmenü végén */
+.lang-switch { display: flex; align-items: center; font-family: var(--display); font-size: 16px; letter-spacing: .04em; margin-right: 6px; }
+.lang-switch a { color: var(--on-dark-muted); text-decoration: none; min-height: 44px; min-width: 34px; display: inline-flex; align-items: center; justify-content: center; }
+.lang-switch a + a { border-left: 1px solid #45413B; }
+.lang-switch a:hover, .lang-switch a[aria-current] { color: var(--cream); }
+.lang-switch a[aria-current] { font-weight: 600; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.mobile-nav .lang-switch { margin: 0; border-top: 1px solid #2E2B27; padding: 6px 22px; font-size: 18px; }
+.mobile-nav .lang-switch a { display: inline-flex; padding: 8px 12px; border-top: 0; min-width: 48px; font-size: 18px; }
+@media (max-width: 560px) { .header-tools .lang-switch { display: none; } }

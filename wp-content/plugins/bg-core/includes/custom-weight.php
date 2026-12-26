@@ -69,9 +69,12 @@ function bg_cw_sanitize( $grams ) {
 	return $g >= BG_CW_MIN && $g <= BG_CW_MAX ? $g : 0;
 }
 
-/** 250 → „25 dkg”, 1500 → „1,5 kg”. */
+/** 250 → „25 dkg”, 1500 → „1,5 kg” (angolul 250 g, 1.5 kg). */
 function bg_cw_label( $g ) {
 	$g = (int) $g;
+	if ( bg_is_en() ) {
+		return $g >= 1000 ? (float) round( $g / 1000, 2 ) . ' kg' : $g . ' g';
+	}
 	if ( $g >= 1000 ) {
 		return rtrim( rtrim( number_format( $g / 1000, 2, ',', '' ), '0' ), ',' ) . ' kg';
 	}
@@ -118,14 +121,16 @@ add_filter( 'woocommerce_get_cart_item_from_session', function ( $item, $values 
 
 add_filter( 'woocommerce_get_item_data', function ( $data, $ci ) {
 	if ( ! empty( $ci['bg_g'] ) ) {
-		$data[] = array( 'key' => 'Kért mennyiség', 'value' => esc_html( bg_cw_label( $ci['bg_g'] ) ) );
+		$data[] = array( 'key' => bg_t( 'Kért mennyiség' ), 'value' => esc_html( bg_cw_label( $ci['bg_g'] ) ) );
 	}
 	return $data;
 }, 5, 2 );
 
 add_action( 'woocommerce_checkout_create_order_line_item', function ( $item, $key, $values ) {
 	if ( ! empty( $values['bg_g'] ) ) {
-		$item->add_meta_data( 'Kért mennyiség', bg_cw_label( $values['bg_g'] ), true );
+		$item->add_meta_data( 'Kért mennyiség', BG_I18n::in( 'hu', function () use ( $values ) {
+			return bg_cw_label( $values['bg_g'] );
+		} ), true );
 		$item->add_meta_data( '_bg_g', (int) $values['bg_g'], true );
 	}
 }, 10, 3 );

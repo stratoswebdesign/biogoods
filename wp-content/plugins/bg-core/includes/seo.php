@@ -19,6 +19,8 @@ add_action( 'wp_head', function () {
 	}
 	$title = wp_get_document_title();
 	$desc  = get_bloginfo( 'description' );
+	$demo  = bg_is_en() && function_exists( 'bg_current_demo' ) ? bg_demo_parts( bg_current_demo() ) : null;
+	$desc  = $demo && $demo['desc'] ? $demo['desc'] : $desc;
 	$url   = home_url( add_query_arg( array() ) );
 	$img   = bg_default_share_image();
 	$type  = 'website';
@@ -27,7 +29,7 @@ add_action( 'wp_head', function () {
 		if ( $p ) {
 			$type = 'product';
 			$url  = get_permalink( $p->get_id() );
-			$desc = trim( $p->get_short_description() . '. ' . wp_strip_all_tags( $p->get_description() ?: (string) get_post_meta( $p->get_id(), '_bg_ingr', true ) ), '. ' );
+			$desc = trim( $p->get_short_description() . '. ' . wp_strip_all_tags( $p->get_description() ?: bg_en_list( get_post_meta( $p->get_id(), '_bg_ingr', true ) ) ), '. ' );
 			if ( $p->get_image_id() ) {
 				$img = wp_get_attachment_image_url( $p->get_image_id(), 'large' );
 			}
@@ -40,7 +42,7 @@ add_action( 'wp_head', function () {
 		$url = get_permalink();
 	}
 	$tags = array(
-		'og:locale'      => 'hu_HU',
+		'og:locale'      => bg_is_en() ? 'en_GB' : 'hu_HU',
 		'og:site_name'   => get_bloginfo( 'name' ),
 		'og:type'        => $type,
 		'og:title'       => $title,
@@ -63,7 +65,7 @@ add_action( 'wp_head', function () {
 	}
 
 	// morzsamenü
-	$crumbs = array( array( 'Főoldal', home_url( '/' ) ) );
+	$crumbs = array( array( bg_t( 'Főoldal' ), home_url( '/' ) ) );
 	if ( isset( $p ) && $p && 'product' === $type ) {
 		$cats = wp_get_post_terms( $p->get_id(), 'product_cat' );
 		if ( $cats ) {
@@ -71,7 +73,7 @@ add_action( 'wp_head', function () {
 		}
 		$crumbs[] = array( $p->get_name(), get_permalink( $p->get_id() ) );
 	} elseif ( function_exists( 'is_product_category' ) && is_product_category() ) {
-		$crumbs[] = array( 'Termékek', wc_get_page_permalink( 'shop' ) );
+		$crumbs[] = array( bg_t( 'Termékek' ), wc_get_page_permalink( 'shop' ) );
 		$crumbs[] = array( get_queried_object()->name, get_term_link( get_queried_object() ) );
 	}
 	if ( count( $crumbs ) > 1 ) {
@@ -91,6 +93,7 @@ add_filter( 'robots_txt', function ( $out, $public ) {
 		return $out;
 	}
 	$out .= "Disallow: /kosar/\nDisallow: /penztar/\nDisallow: /fiokom/\nDisallow: /*?add-to-cart=*\nDisallow: /*?bg_catalog=*\n";
+	$out .= bg_en_enabled() ? "Disallow: /en/cart/\nDisallow: /en/checkout/\nDisallow: /en/my-account/\n" : '';
 	$out .= 'Sitemap: ' . home_url( '/wp-sitemap.xml' ) . "\n";
 	return $out;
 }, 10, 2 );
@@ -160,7 +163,7 @@ add_action( 'init', function () {
 	}
 	header( 'Content-Type: application/xml; charset=utf-8' );
 	header( 'X-Robots-Tag: noindex' );
-	echo bg_merchant_feed(); // phpcs:ignore WordPress.Security.EscapeOutput -- esc_xml-lel épített XML
+	echo BG_I18n::in( 'hu', 'bg_merchant_feed' ); // phpcs:ignore WordPress.Security.EscapeOutput -- esc_xml-lel épített XML
 	exit;
 }, 99 );
 

@@ -8,7 +8,7 @@ defined( 'ABSPATH' ) || exit;
 
 /** A pénztár mezői: csak magyar cím, a település a listából, plusz kiszállítási nap. */
 add_filter( 'woocommerce_checkout_fields', function ( $fields ) {
-	$towns   = array( '' => 'Válassz települést…' );
+	$towns   = array( '' => bg_t( 'Válassz települést…' ) );
 	foreach ( BG_Delivery::towns() as $t ) {
 		$towns[ $t['name'] ] = $t['name'];
 	}
@@ -20,65 +20,69 @@ add_filter( 'woocommerce_checkout_fields', function ( $fields ) {
 	$b = &$fields['billing'];
 	unset( $b['billing_address_2'], $b['billing_state'] );
 	$b['billing_country']['default'] = 'HU';
-	$b['billing_last_name']['priority']  = 10;
-	$b['billing_first_name']['priority'] = 20;
-	$b['billing_company']['label']       = 'Cégnév (céges számlához)';
+	$b['billing_last_name']['priority']  = bg_is_en() ? 20 : 10;
+	$b['billing_first_name']['priority'] = bg_is_en() ? 10 : 20;
+	$b['billing_company']['label']       = bg_t( 'Cégnév (céges számlához)' );
 	$b['billing_postcode']['priority']   = 60;
 	$b['billing_city']                  = array(
 		'type'     => 'select',
-		'label'    => 'Település',
+		'label'    => bg_t( 'Település' ),
 		'required' => true,
 		'options'  => $towns,
 		'default'  => $session_town,
 		'class'    => array( 'form-row-wide', 'bg-town' ),
 		'priority' => 65,
 	);
-	$b['billing_address_1']['label']    = 'Utca, házszám';
+	$b['billing_address_1']['label']    = bg_t( 'Utca, házszám' );
 	$b['billing_phone']['required']     = true; // a sofőr kiszállítás előtt hívhat
-	$b['billing_phone']['label']        = 'Telefonszám';
+	$b['billing_phone']['label']        = bg_t( 'Telefonszám' );
 	$b['billing_country']['class']      = array( 'form-row-wide', 'bg-hidden' );
 	$b['billing_address_1']['priority'] = 70;
 	$b['billing_vat_number']            = array(
 		'type'     => 'text',
-		'label'    => 'Adószám (céges számlához)',
+		'label'    => bg_t( 'Adószám (céges számlához)' ),
 		'required' => false,
 		'class'    => array( 'form-row-wide' ),
 		'priority' => 35,
 	);
 
-	$days = array( '' => 'Előbb válassz települést' );
+	$days = array( '' => bg_t( 'Előbb válassz települést' ) );
 	if ( $session_town && ( $t = BG_Delivery::town( $session_town ) ) ) {
 		$days = bg_day_options( $t );
 	}
 	$fields['order']['bg_day'] = array(
 		'type'        => 'select',
-		'label'       => 'Melyik napra kéred a kiszállítást?',
+		'label'       => bg_t( 'Melyik napra kéred a kiszállítást?' ),
 		'required'    => true,
 		'options'     => $days,
 		'default'     => $session_day,
 		'class'       => array( 'form-row-wide', 'bg-day' ),
 		'priority'    => 5,
-		'description' => 'A legközelebbi és a későbbi járatok közül is választhatsz. Rendelés a kiszállítást megelőző napon 12 óráig. Ha nem vagy otthon, a csomagot a kapura akasztjuk, az ajtó elé tesszük vagy a szomszédnál hagyjuk.',
+		'description' => bg_t( 'A legközelebbi és a későbbi járatok közül is választhatsz. Rendelés a kiszállítást megelőző napon 12 óráig. Ha nem vagy otthon, a csomagot a kapura akasztjuk, az ajtó elé tesszük vagy a szomszédnál hagyjuk.' ),
 	);
 	return $fields;
 } );
 
 /** A választható napok egy településhez: 'Y-m-d' => 'november 27., péntek · min. 5 000 Ft'. */
 function bg_day_options( array $town ) {
-	$out = array( '' => 'Válassz napot…' );
+	$out = array( '' => bg_t( 'Válassz napot…' ) );
 	foreach ( BG_Delivery::next_deliveries( $town, 6 ) as $d ) {
 		$out[ $d['date'] ] = BG_Delivery::date_label( $d['date'] ) . ' · min. ' . BG_Delivery::ft( $d['min'] );
 	}
 	if ( 1 === count( $out ) ) {
-		$out = array( '' => 'Jelenleg nincs meghirdetett járat' );
+		$out = array( '' => bg_t( 'Jelenleg nincs meghirdetett járat' ) );
 	}
 	return $out;
 }
 
 /** A magyar címformátum „Város” címkéje helyett „Település”, és a telefonszám kötelező. */
 add_filter( 'woocommerce_get_country_locale', function ( $locale ) {
-	$locale['HU']['city']  = array_merge( $locale['HU']['city'] ?? array(), array( 'label' => 'Település' ) );
+	$locale['HU']['city']  = array_merge( $locale['HU']['city'] ?? array(), array( 'label' => bg_t( 'Település' ) ) );
 	$locale['HU']['state'] = array( 'required' => false, 'hidden' => true );
+	if ( bg_is_en() ) { // angolul a keresztnév áll elöl
+		$locale['HU']['first_name'] = array( 'class' => array( 'form-row-first' ), 'priority' => 10 );
+		$locale['HU']['last_name']  = array( 'class' => array( 'form-row-last' ), 'priority' => 20 );
+	}
 	return $locale;
 } );
 add_filter( 'woocommerce_billing_fields', function ( $f ) {
@@ -115,7 +119,16 @@ add_action( 'wp_enqueue_scripts', function () {
 	}
 	$sub = WC()->cart ? (float) WC()->cart->get_subtotal() + (float) WC()->cart->get_subtotal_tax() : 0;
 	wp_register_script( 'bg-checkout', BG_CORE_URL . 'assets/checkout.js', array( 'jquery' ), BG_CORE_VERSION, true );
-	wp_localize_script( 'bg-checkout', 'BG_DAYS', array( 'towns' => $map, 'subtotal' => $sub ) );
+	wp_localize_script( 'bg-checkout', 'BG_DAYS', array(
+		'towns'    => $map,
+		'subtotal' => $sub,
+		't'        => array(
+			'town1' => bg_t( 'Előbb válassz települést' ),
+			'none'  => bg_t( 'Jelenleg nincs meghirdetett járat' ),
+			'day'   => bg_t( 'Válassz napot…' ),
+			'town'  => bg_t( 'Válassz települést…' ),
+		),
+	) );
 	wp_enqueue_script( 'bg-checkout' );
 } );
 
@@ -145,7 +158,7 @@ add_action( 'woocommerce_after_checkout_validation', function ( $data, $errors )
 			}
 		}
 		if ( ! $ok ) {
-			$errors->add( 'bg_zip', 'Az irányítószám nem a választott településhez tartozik. Ellenőrizd a címet.' );
+			$errors->add( 'bg_zip', bg_t( 'Az irányítószám nem a választott településhez tartozik. Ellenőrizd a címet.' ) );
 		}
 	}
 }, 10, 2 );
@@ -179,7 +192,7 @@ function bg_order_delivery_line( $order ) {
 	if ( ! $day ) {
 		return '';
 	}
-	return 'Kiszállítás: ' . BG_Delivery::date_label( $day ) . ' · ' . $order->get_meta( '_bg_town' );
+	return bg_t( 'Kiszállítás:' ) . ' ' . BG_Delivery::date_label( $day ) . ' · ' . $order->get_meta( '_bg_town' );
 }
 
 add_action( 'woocommerce_admin_order_data_after_shipping_address', function ( $order ) {
@@ -206,10 +219,10 @@ add_action( 'woocommerce_email_order_meta', function ( $order, $sent_to_admin, $
 	if ( ! $line ) {
 		return;
 	}
-	$note = 'Saját hűtött autónkkal visszük ki. Ha nem vagy otthon, a csomagot a kapura akasztjuk, az ajtó elé tesszük vagy a szomszédnál hagyjuk.';
+	$note = bg_t( 'Saját hűtött autónkkal visszük ki. Ha nem vagy otthon, a csomagot a kapura akasztjuk, az ajtó elé tesszük vagy a szomszédnál hagyjuk.' );
 	if ( bg_order_is_pickup( $order ) ) {
 		$i    = bg_pickup_info();
-		$note = 'Cím: ' . $i['addr'] . '. Nyitvatartás: ' . $i['hours'] . '. Előre jelezni nem kell. Helyben ' . $i['pay'] . ' is fizethetsz.';
+		$note = sprintf( bg_t( 'Cím: %1$s. Nyitvatartás: %2$s. Előre jelezni nem kell. Helyben %3$s is fizethetsz.' ), rtrim( $i['addr'], '.' ), $i['hours'], $i['pay'] );
 	}
 	if ( $plain_text ) {
 		echo "\n" . esc_html( $line ) . "\n" . ( $sent_to_admin ? '' : esc_html( $note ) . "\n" );
