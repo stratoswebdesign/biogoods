@@ -23,6 +23,13 @@
   outline: 3px solid rgba(227, 175, 0, .45); outline-offset: 1px; border-color: var(--ink);
 }
 .bg-woo .woocommerce form .form-row .description { font-size: 14px; color: var(--muted); margin-top: 6px; }
+/* A WooCommerce a mezőleírást kék buborékként, csak fókuszban mutatja; nálunk mindig látható, egyszerű súgószöveg.
+   Az !important a woocommerce.js kattintásra induló slideUp/slideDown animációját oltja ki. */
+.bg-woo .woocommerce form .form-row .woocommerce-input-wrapper .description {
+  display: block !important; height: auto !important; margin: 8px 0 0 !important; padding: 0 !important; overflow: visible !important;
+  background: none; color: var(--muted); border-radius: 0; font-size: 14px; line-height: 1.5;
+}
+.bg-woo .woocommerce form .form-row .woocommerce-input-wrapper .description::before { content: none; }
 .bg-woo .woocommerce-invalid input, .bg-woo .woocommerce-invalid select { border-color: var(--error) !important; }
 
 /* gombok: a demó sötét gombja */
